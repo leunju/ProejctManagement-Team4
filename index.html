@@ -3,627 +3,657 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CampusConnect - BlueSky Technology University</title>
+  <title>CampusConnect Portal - BlueSky Technology University</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts - Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <!-- Stylesheet link -->
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              900: '#1E3A8A',
+              800: '#172E6F',
+              700: '#1D4ED8',
+              50: '#EFF6FF',
+            },
+            emerald: {
+              50: '#D1FAE5',
+              500: '#10B981',
+              600: '#059669',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Include custom CSS for scrollbars, toast positioning, etc. -->
   <link rel="stylesheet" href="style.css">
 </head>
-<body class="bg-slate-50 text-slate-800">
+<body class="bg-slate-50 font-sans text-slate-800 antialiased h-screen overflow-hidden">
+
+  <!-- SSO Redirect check script -->
+  <script>
+    if (localStorage.getItem('cc_logged_in') !== 'true') {
+      window.location.href = 'login.html';
+    }
+  </script>
 
   <!-- Top Toast Notification System -->
   <div id="toast-container" class="toast-container"></div>
 
-  <!-- Single Sign-On (SSO) Login Modal -->
-  <div id="login-modal" class="modal-overlay login-active">
-    <div class="modal-card login-card animate-scale-up">
-      <div class="login-header">
-        <div class="brand-logo justify-center">
-          <svg class="w-10 h-10 text-navy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
-          </svg>
-          <span class="brand-text">CampusConnect</span>
-        </div>
-        <h2>BlueSky University SSO</h2>
-        <p class="login-subtitle">Enter your campus credentials to access the portal</p>
-      </div>
-      
-      <form id="login-form">
-        <div class="form-group">
-          <label for="username">Campus Email or ID</label>
-          <input type="text" id="username" placeholder="e.g., emily.chen@bluesky.edu" required>
-        </div>
-        <div class="form-group">
-          <label for="password">Password</label>
-          <input type="password" id="password" placeholder="••••••••" required>
-        </div>
-        <div class="login-actions">
-          <label class="remember-me">
-            <input type="checkbox" id="remember"> Keep me signed in
-          </label>
-          <a href="#" id="forgot-password-btn" class="forgot-link">Forgot Password?</a>
-        </div>
-        <button type="submit" class="btn btn-primary btn-block">Log In Securely</button>
-      </form>
-      <div class="login-footer">
-        <p class="demo-tip">🔐 <strong>Demo Credentials:</strong> Just click Log In (any input works for demo purposes)</p>
-      </div>
-    </div>
-  </div>
-
-  <!-- Main App Layout (Hidden until logged in) -->
-  <div id="app-layout" class="app-layout">
+  <!-- App Layout -->
+  <div class="flex h-screen w-screen overflow-hidden">
     
     <!-- Sidebar Navigation -->
-    <aside class="sidebar">
-      <div class="sidebar-header">
-        <div class="brand-logo">
-          <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+    <aside class="w-64 bg-navy-900 text-white flex flex-col justify-between p-4 flex-shrink-0 shadow-xl border-r border-navy-800/40">
+      
+      <div>
+        <!-- Sidebar Brand Logo -->
+        <div class="flex items-center gap-3 mb-6 px-2 py-3 border-b border-navy-800">
+          <svg class="w-8 h-8 text-white flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
           </svg>
-          <span class="brand-text">CampusConnect</span>
+          <span class="font-extrabold text-lg tracking-tight bg-gradient-to-r from-white to-blue-200 bg-clip-text text-transparent">CampusConnect</span>
+          <span class="text-[10px] font-bold bg-blue-500/30 text-blue-200 border border-blue-500/40 rounded px-1.5 py-0.5">MVP</span>
         </div>
-        <span class="badge badge-beta">MVP v1.0</span>
+
+        <!-- Left Navigation Sidebar Tabs -->
+        <nav class="space-y-1.5 flex-1" id="sidebar-nav">
+          <button id="nav-dashboard" class="nav-tab w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-blue-100 hover:bg-navy-800 hover:text-white transition duration-150 active" data-target="view-dashboard">
+            <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="9" rx="1" />
+              <rect x="14" y="3" width="7" height="5" rx="1" />
+              <rect x="14" y="12" width="7" height="9" rx="1" />
+              <rect x="3" y="16" width="7" height="5" rx="1" />
+            </svg>
+            Dashboard
+          </button>
+          
+          <button id="nav-classes" class="nav-tab student-only w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-blue-100 hover:bg-navy-800 hover:text-white transition duration-150" data-target="view-classes">
+            <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2L2 7l10 5 10-5-10-5z" />
+              <path d="M2 17l10 5 10-5" />
+              <path d="M2 12l10 5 10-5" />
+            </svg>
+            Class Register
+          </button>
+
+          <button id="nav-events" class="nav-tab student-only w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-blue-100 hover:bg-navy-800 hover:text-white transition duration-150" data-target="view-events">
+            <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            Event Directory
+          </button>
+          
+          <button id="nav-scheduler" class="nav-tab student-only w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-blue-100 hover:bg-navy-800 hover:text-white transition duration-150" data-target="view-scheduler">
+            <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+            Appointment Scheduler
+          </button>
+
+          <button id="nav-clubs" class="nav-tab student-only w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-blue-100 hover:bg-navy-800 hover:text-white transition duration-150" data-target="view-clubs">
+            <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+            Club Browser
+          </button>
+
+          <button id="nav-calendar" class="nav-tab student-only w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-blue-100 hover:bg-navy-800 hover:text-white transition duration-150" data-target="view-calendar">
+            <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+              <line x1="10" y1="14" x2="14" y2="14" />
+              <line x1="12" y1="12" x2="12" y2="16" />
+            </svg>
+            Academic Calendar
+          </button>
+
+          <!-- Admin Metrics Tab (Dynamically Hidden/Shown) -->
+          <button id="nav-admin" class="nav-tab w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-yellow-300 hover:bg-navy-800 transition duration-150 hidden" data-target="view-admin-metrics">
+            <svg class="w-5 h-5 flex-shrink-0 text-yellow-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="20" x2="18" y2="10" />
+              <line x1="12" y1="20" x2="12" y2="4" />
+              <line x1="6" y1="20" x2="6" y2="14" />
+            </svg>
+            Admin Metrics
+          </button>
+        </nav>
       </div>
 
-      <!-- Navigation Tabs -->
-      <nav class="sidebar-nav">
-        <button class="nav-item active" data-target="view-dashboard">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="3" width="7" height="9" rx="1" />
-            <rect x="14" y="3" width="7" height="5" rx="1" />
-            <rect x="14" y="12" width="7" height="9" rx="1" />
-            <rect x="3" y="16" width="7" height="5" rx="1" />
-          </svg>
-          Dashboard
-        </button>
-        <button class="nav-item" data-target="view-events">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-            <line x1="16" y1="2" x2="16" y2="6" />
-            <line x1="8" y1="2" x2="8" y2="6" />
-            <line x1="3" y1="10" x2="21" y2="10" />
-          </svg>
-          Event Directory
-        </button>
-        <button class="nav-item" data-target="view-scheduler">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10" />
-            <polyline points="12 6 12 12 16 14" />
-          </svg>
-          Appointment Scheduler
-        </button>
-        <!-- Admin Metrics Tab (Conditional Visibility handled by JS) -->
-        <button id="nav-admin" class="nav-item admin-only hidden" data-target="view-admin">
-          <svg class="nav-icon text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="20" x2="18" y2="10" />
-            <line x1="12" y1="20" x2="12" y2="4" />
-            <line x1="6" y1="20" x2="6" y2="14" />
-          </svg>
-          Admin Metrics
-        </button>
-      </nav>
-
-      <!-- Sidebar Footer / Stakeholder Highlight -->
-      <div class="sidebar-footer">
-        <div class="compliance-badge">
-          <svg class="w-4 h-4 text-emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <!-- Compliance & Budget Footer Metrics (Preserved Constraints) -->
+      <div class="border-t border-navy-800 pt-4 space-y-2 mt-4">
+        <div class="flex items-center gap-2 text-xs text-blue-200">
+          <svg class="w-4 h-4 text-emerald-500 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
           </svg>
-          <span>FERPA Compliant</span>
+          <span class="font-medium">FERPA Compliant</span>
         </div>
-        <div class="budget-badge">
-          <span>Cost Status: <strong>$3,500 / $5k</strong></span>
+        <div class="flex items-center justify-between text-xs text-blue-200/70 border-t border-navy-800/40 pt-2">
+          <span>Cost Status:</span>
+          <span class="font-bold text-white">$3,500 / $5k</span>
         </div>
       </div>
     </aside>
 
-    <!-- Main Content Area -->
-    <main class="main-container">
+    <!-- Main Container -->
+    <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
       
-      <!-- Top Navigation Bar -->
-      <header class="top-bar">
-        <div class="header-search">
-          <!-- Placeholder or breadcrumb -->
-          <span class="text-slate-400">BlueSky Technology University Portal</span>
+      <!-- Top Header Navigation -->
+      <header class="bg-white border-b border-slate-200 h-16 flex items-center justify-between px-6 flex-shrink-0 z-10 shadow-sm">
+        
+        <div class="text-sm font-semibold text-slate-500">
+          BlueSky Technology University Student Portal
         </div>
 
-        <div class="header-actions">
-          <!-- Persona Selector Dropdown -->
-          <div class="persona-selector">
-            <label for="persona-dropdown" class="sr-only">Select Persona</label>
-            <div class="persona-trigger" id="persona-trigger">
-              <div class="avatar" id="current-avatar">EC</div>
-              <div class="persona-info">
-                <span class="persona-name" id="current-persona-name">Emily Chen</span>
-                <span class="persona-role" id="current-persona-role">Student</span>
+        <div class="flex items-center gap-4">
+          <!-- Persona Dropdown -->
+          <div class="relative" id="persona-dropdown-container">
+            <button id="persona-trigger" class="flex items-center gap-3 bg-slate-100 hover:bg-slate-200 border border-slate-200 px-4 py-1.5 rounded-full text-left transition duration-150 outline-none">
+              <div id="header-avatar" class="w-7 h-7 rounded-full bg-navy-900 text-white font-bold text-xs flex items-center justify-center border border-white shadow-sm flex-shrink-0">
+                EC
               </div>
-              <svg class="w-4 h-4 text-slate-400 trigger-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <div class="hidden sm:flex flex-col text-xs">
+                <span id="header-persona-name" class="font-bold text-slate-800 leading-tight">Emily Chen</span>
+                <span id="header-persona-role" class="text-slate-500 text-[10px]">Student</span>
+              </div>
+              <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polyline points="6 9 12 15 18 9" />
               </svg>
-            </div>
-            
-            <div class="persona-dropdown-menu" id="persona-menu">
-              <div class="menu-header">Switch Simulated Role</div>
-              <button class="menu-item active" data-persona="emily">
-                <div class="avatar av-student">EC</div>
-                <div class="menu-info">
-                  <strong>Emily Chen</strong>
-                  <span>Student (Default)</span>
+            </button>
+
+            <!-- Dropdown Options Menu -->
+            <div id="persona-dropdown-menu" class="absolute right-0 top-full mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-xl z-20 py-2 hidden animate-scale-up">
+              <div class="px-4 py-2 border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Switch Simulated Role</div>
+              <button class="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 text-left transition duration-150" data-persona="emily">
+                <div class="w-8 h-8 rounded-full bg-navy-900 text-white flex items-center justify-center font-bold text-xs flex-shrink-0">EC</div>
+                <div class="flex flex-col">
+                  <span class="text-xs font-bold text-slate-800">Emily Chen</span>
+                  <span class="text-[10px] text-slate-500">Student (Default)</span>
                 </div>
               </button>
-              <button class="menu-item" data-persona="susan">
-                <div class="avatar av-sponsor">SW</div>
-                <div class="menu-info">
-                  <strong>Dr. Susan Walker</strong>
-                  <span>VP Student Affairs (Sponsor)</span>
+              <button class="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 text-left transition duration-150" data-persona="susan">
+                <div class="w-8 h-8 rounded-full bg-purple-600 text-white flex items-center justify-center font-bold text-xs flex-shrink-0">SW</div>
+                <div class="flex flex-col">
+                  <span class="text-xs font-bold text-slate-800">Dr. Susan Walker</span>
+                  <span class="text-[10px] text-slate-500">VP Student Affairs (Sponsor)</span>
                 </div>
               </button>
-              <button class="menu-item" data-persona="david">
-                <div class="avatar av-cfo">DC</div>
-                <div class="menu-info">
-                  <strong>David Chen</strong>
-                  <span>Chief Financial Officer (CFO)</span>
+              <button class="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 text-left transition duration-150" data-persona="david">
+                <div class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-xs flex-shrink-0">DC</div>
+                <div class="flex flex-col">
+                  <span class="text-xs font-bold text-slate-800">David Chen</span>
+                  <span class="text-[10px] text-slate-500">Chief Financial Officer (CFO)</span>
                 </div>
               </button>
-              <button class="menu-item" data-persona="itsec">
-                <div class="avatar av-it">KP</div>
-                <div class="menu-info">
-                  <strong>K. Wong & P. Patel</strong>
-                  <span>IT & Security Officers</span>
+              <button class="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 text-left transition duration-150" data-persona="itsec">
+                <div class="w-8 h-8 rounded-full bg-red-600 text-white flex items-center justify-center font-bold text-xs flex-shrink-0">KP</div>
+                <div class="flex flex-col">
+                  <span class="text-xs font-bold text-slate-800">K. Wong & P. Patel</span>
+                  <span class="text-[10px] text-slate-500">IT & Security Officers</span>
                 </div>
               </button>
             </div>
           </div>
 
           <!-- Sign Out Button -->
-          <button id="logout-btn" class="btn btn-outline btn-icon" title="Log Out from SSO">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <button id="logout-btn" class="flex items-center gap-2 border border-slate-300 hover:bg-slate-100 hover:text-red-600 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 transition duration-150">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
               <polyline points="16 17 21 12 16 7" />
               <line x1="21" y1="12" x2="9" y2="12" />
             </svg>
             <span>Log Out</span>
           </button>
+
         </div>
       </header>
 
-      <!-- View Containers -->
-      <div class="content-body">
-        
-        <!-- ================= STUDENT DASHBOARD VIEW ================= -->
-        <section id="view-dashboard" class="page-view active">
+      <!-- Scrollable Main View Panel -->
+      <main class="flex-1 overflow-y-auto p-6" id="main-view-container">
+
+        <!-- ================= VIEW 1: STUDENT DASHBOARD ================= -->
+        <section id="view-dashboard" class="view-panel space-y-6 active">
           
-          <!-- Banner & Notification Row -->
-          <div class="dashboard-banner animate-fade-in">
-            <div class="banner-text">
-              <h1 id="dashboard-welcome-title">Welcome back, Emily!</h1>
-              <p>Your unified student gateway. View updates, classes, and appointments below.</p>
+          <!-- Student Specific Main Container -->
+          <div id="student-dashboard-content" class="space-y-6">
+            <!-- Banner Section -->
+            <div class="bg-gradient-to-r from-navy-900 to-navy-700 text-white rounded-2xl p-6 shadow-md relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div class="z-10">
+                <h1 id="welcome-banner-title" class="text-3xl font-extrabold tracking-tight">Welcome back, Emily!</h1>
+                <p class="text-blue-100 mt-1.5 text-sm">Your unified student gateway. View notifications, class schedules, and RSVPs below.</p>
+              </div>
+
+              <!-- Dynamic Alert (D-1 Advisor Meeting) -->
+              <div id="dashboard-advisor-alert" class="z-10 bg-red-500/90 border border-red-400 text-white px-5 py-3.5 rounded-xl shadow-lg flex items-center gap-3.5 max-w-md animate-pulse">
+                <div class="text-red-100">
+                  <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                    <line x1="12" y1="9" x2="12" y2="13"/>
+                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                  </svg>
+                </div>
+                <div class="flex-1 text-xs">
+                  <strong class="block font-bold">Important Meeting Pending</strong>
+                  <span id="alert-banner-text">Reminder: Academic Advisor Meeting Tomorrow at 2:00 PM (Prof. Helen Davis)</span>
+                </div>
+                <button id="dismiss-alert-btn" class="text-white hover:text-red-200 text-xl font-bold font-mono outline-none">&times;</button>
+              </div>
+              <div class="absolute -right-10 -top-10 w-40 h-40 bg-white/5 rounded-full pointer-events-none"></div>
             </div>
-            
-            <!-- Dynamic Alert Banner (D-1 Advisor Meeting) -->
-            <div id="dashboard-advisor-alert" class="alert-banner d-1-alert animate-pulse">
-              <div class="alert-icon-wrap">
-                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-                  <line x1="12" y1="9" x2="12" y2="13"/>
-                  <line x1="12" y1="17" x2="12.01" y2="17"/>
-                </svg>
-              </div>
-              <div class="alert-content">
-                <strong>Important Meeting Pending</strong>
-                <span id="alert-text-body">Reminder: Academic Advisor Meeting Tomorrow at 2:00 PM (Prof. Helen Davis)</span>
-              </div>
-              <button class="alert-close-btn" id="dismiss-alert-btn">&times;</button>
+
+            <!-- Quick Action Buttons -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <button class="bg-white hover:bg-slate-50 border border-slate-200 rounded-xl p-5 text-left shadow-sm flex items-center justify-between group transition duration-150" onclick="switchTab('view-scheduler')">
+                <div class="flex items-center gap-4">
+                  <div class="w-12 h-12 rounded-xl bg-blue-50 text-navy-900 flex items-center justify-center text-xl">🎓</div>
+                  <div>
+                    <h3 class="font-bold text-slate-800 text-sm">Book Advisor</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Schedule academic or career counseling</p>
+                  </div>
+                </div>
+                <span class="text-slate-400 group-hover:text-navy-900 font-bold transition duration-150">&rarr;</span>
+              </button>
+              <button class="bg-white hover:bg-slate-50 border border-slate-200 rounded-xl p-5 text-left shadow-sm flex items-center justify-between group transition duration-150" onclick="switchTab('view-events')">
+                <div class="flex items-center gap-4">
+                  <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">📅</div>
+                  <div>
+                    <h3 class="font-bold text-slate-800 text-sm">Browse Events</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Campus workshops and club socials</p>
+                  </div>
+                </div>
+                <span class="text-slate-400 group-hover:text-emerald-600 font-bold transition duration-150">&rarr;</span>
+              </button>
+              <button id="dashboard-chat-trigger" class="bg-white hover:bg-slate-50 border border-slate-200 rounded-xl p-5 text-left shadow-sm flex items-center justify-between group transition duration-150">
+                <div class="flex items-center gap-4">
+                  <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl">💬</div>
+                  <div>
+                    <h3 class="font-bold text-slate-800 text-sm">Ask AI Assistant</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Instant answers on classes & calendar</p>
+                  </div>
+                </div>
+                <span class="text-slate-400 group-hover:text-purple-600 font-bold transition duration-150">&rarr;</span>
+              </button>
             </div>
-          </div>
 
-          <!-- Quick Access Cards Row -->
-          <div class="grid-three-col quick-actions-grid animate-fade-in">
-            <button class="quick-card" data-action="go-schedule">
-              <div class="quick-card-icon bg-blue-light text-navy">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                </svg>
-              </div>
-              <div class="quick-card-text">
-                <h3>Book Advisor</h3>
-                <p>Schedule Academic or Career sessions</p>
-              </div>
-              <div class="quick-card-arrow">&rarr;</div>
-            </button>
+            <!-- Dashboard Widgets Layout Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              
+              <!-- Left Column: Appointments & Class Schedule -->
+              <div class="space-y-6">
+                <!-- Upcoming Appointments Widget -->
+                <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+                  <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+                    <h2 class="font-bold text-slate-800">Upcoming Appointments</h2>
+                    <span id="badge-appt-count" class="bg-blue-50 text-navy-700 text-xs font-semibold px-2.5 py-0.5 rounded-full">2 Active</span>
+                  </div>
+                  <div class="space-y-3" id="dash-appointments-list">
+                    <!-- Dynamically populated in app.js -->
+                  </div>
+                </div>
 
-            <button class="quick-card" data-action="go-events">
-              <div class="quick-card-icon bg-emerald-light text-emerald">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-                  <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-                  <line x1="12" y1="22.08" x2="12" y2="12" />
-                </svg>
-              </div>
-              <div class="quick-card-text">
-                <h3>Browse Events</h3>
-                <p>Campus activities and club socials</p>
-              </div>
-              <div class="quick-card-arrow">&rarr;</div>
-            </button>
-
-            <button class="quick-card" id="quick-action-ai">
-              <div class="quick-card-icon bg-accent-light text-accent">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                </svg>
-              </div>
-              <div class="quick-card-text">
-                <h3>Ask AI</h3>
-                <p>Instant answers to BTU questions</p>
-              </div>
-              <div class="quick-card-arrow">&rarr;</div>
-            </button>
-          </div>
-
-          <!-- Two Main Content Cards Section -->
-          <div class="grid-two-col main-dash-content animate-fade-in">
-            
-            <!-- Card 1: Upcoming Appointments -->
-            <div class="card">
-              <div class="card-header">
-                <h2>Upcoming Appointments</h2>
-                <span class="badge" id="appts-count">2 Active</span>
-              </div>
-              <div class="card-body">
-                <div class="appointment-list" id="appointments-list-container">
-                  <!-- JS will dynamically populate appointment cards here -->
+                <!-- My Class Schedule Widget -->
+                <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+                  <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+                    <h2 class="font-bold text-slate-800">My Class Schedule</h2>
+                    <span id="badge-class-count" class="bg-blue-50 text-navy-700 text-xs font-semibold px-2.5 py-0.5 rounded-full">0 Enrolled</span>
+                  </div>
+                  <div class="space-y-2.5" id="dash-schedule-list">
+                    <!-- Dynamically populated in app.js -->
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <!-- Card 2: Registered Events -->
-            <div class="card">
-              <div class="card-header">
-                <h2>Registered Campus Events</h2>
-                <span class="badge" id="registered-events-count">2 RSVPs</span>
-              </div>
-              <div class="card-body">
-                <div class="event-dashboard-list" id="registered-events-list-container">
-                  <!-- JS will dynamically populate registered events here -->
+              <!-- Right Column: Registered Events & Joined Clubs -->
+              <div class="space-y-6">
+                <!-- Registered Campus Events Widget -->
+                <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+                  <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+                    <h2 class="font-bold text-slate-800">Registered Events</h2>
+                    <span id="badge-events-count" class="bg-blue-50 text-navy-700 text-xs font-semibold px-2.5 py-0.5 rounded-full">2 RSVPs</span>
+                  </div>
+                  <div class="space-y-3" id="dash-events-list">
+                    <!-- Dynamically populated in app.js -->
+                  </div>
+                </div>
+
+                <!-- My Joined Clubs Widget -->
+                <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+                  <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+                    <h2 class="font-bold text-slate-800">My Clubs</h2>
+                    <span id="badge-club-count" class="bg-blue-50 text-navy-700 text-xs font-semibold px-2.5 py-0.5 rounded-full">0 Clubs</span>
+                  </div>
+                  <div class="space-y-2.5" id="dash-clubs-list">
+                    <!-- Dynamically populated in app.js -->
+                  </div>
                 </div>
               </div>
-            </div>
 
+            </div>
           </div>
+
+          <!-- Admin Dashboard View Render Area inside Dashboard (when admin persona selected) -->
+          <div id="admin-dashboard-fallback" class="hidden"></div>
         </section>
 
-        <!-- ================= EVENT DIRECTORY VIEW ================= -->
-        <section id="view-events" class="page-view">
-          <div class="view-header">
+        <!-- ================= VIEW 2: CLASS REGISTER ================= -->
+        <section id="view-classes" class="view-panel space-y-6 hidden">
+          <div class="flex justify-between items-start gap-4">
             <div>
-              <h1>Campus Events Catalog</h1>
-              <p>Explore workshops, socials, career fairs, and academic presentations.</p>
+              <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Course Catalog & Registration</h1>
+              <p class="text-sm text-slate-500 mt-1">Search class schedules, credits, and professors, and enroll in open semesters.</p>
+            </div>
+            <!-- Embedded My Schedule Sidebar/Widget -->
+            <div class="bg-navy-900 text-white rounded-xl p-4 shadow-md max-w-xs w-full hidden md:block">
+              <h3 class="font-bold text-xs uppercase tracking-wider text-blue-200 border-b border-navy-800 pb-2 mb-2 flex items-center justify-between">
+                <span>Quick Schedule</span>
+                <span id="quick-class-indicator" class="text-[10px] bg-blue-500 px-1.5 py-0.5 rounded text-white font-mono">0 Enrolled</span>
+              </h3>
+              <div class="space-y-2 text-xs" id="classes-schedule-quicklist">
+                <!-- Mini schedule view -->
+              </div>
             </div>
           </div>
 
-          <!-- Search & Filter Controls -->
-          <div class="catalog-filters card">
-            <div class="search-input-wrap">
-              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          <!-- Catalog Filter / Search -->
+          <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col md:flex-row gap-4">
+            <div class="flex-1 relative">
+              <input type="text" id="class-search" placeholder="Search courses by code, title, or instructor..." class="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg outline-none focus:border-navy-900 text-sm">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
               </svg>
-              <input type="text" id="event-search-bar" placeholder="Search events by title, keyword, or speaker...">
             </div>
-            
-            <div class="category-filters">
-              <span class="filter-label">Filter Category:</span>
-              <button class="filter-tag active" data-category="all">All Events</button>
-              <button class="filter-tag" data-category="Academic">Academic</button>
-              <button class="filter-tag" data-category="Social">Social</button>
-              <button class="filter-tag" data-category="Career">Career</button>
-              <button class="filter-tag" data-category="Sports">Sports</button>
+            <div class="flex gap-2">
+              <button class="class-filter-btn px-4 py-2 bg-navy-900 text-white rounded-lg text-xs font-semibold active" data-dept="all">All Departments</button>
+              <button class="class-filter-btn px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-xs font-semibold" data-dept="CS">Computer Science</button>
+              <button class="class-filter-btn px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-xs font-semibold" data-dept="BUS">Business</button>
+              <button class="class-filter-btn px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-xs font-semibold" data-dept="DATA">Data Science</button>
             </div>
           </div>
 
-          <!-- Event Grid -->
-          <div class="event-grid" id="events-catalog-grid">
-            <!-- Dynamic Event Cards will be loaded here by JS -->
+          <!-- Class Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" id="classes-catalog-grid">
+            <!-- Dynamically populated in app.js -->
           </div>
         </section>
 
-        <!-- ================= APPOINTMENT SCHEDULER VIEW ================= -->
-        <section id="view-scheduler" class="page-view">
-          <div class="view-header">
-            <div>
-              <h1>Appointment Scheduler</h1>
-              <p>Book a one-on-one consultation with academic advisors, career mentors, or IT support agents.</p>
+        <!-- ================= VIEW 3: EVENT DIRECTORY ================= -->
+        <section id="view-events" class="view-panel space-y-6 hidden">
+          <div>
+            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Campus Events Catalog</h1>
+            <p class="text-sm text-slate-500 mt-1">Reserve seats for activities, corporate recruitment, and student run projects.</p>
+          </div>
+
+          <!-- Search & Filter Tags -->
+          <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-4">
+            <div class="relative">
+              <input type="text" id="event-search-bar" placeholder="Search events by title, keyword, or speaker..." class="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-lg outline-none focus:border-navy-900 text-sm">
+              <svg class="w-5 h-5 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+              <span class="text-xs font-bold text-slate-500 uppercase mr-2">Category:</span>
+              <button class="event-filter-tag px-3 py-1 bg-navy-900 text-white rounded-full text-xs font-semibold active" data-category="all">All Events</button>
+              <button class="event-filter-tag px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-full text-xs font-semibold" data-category="Academic">Academic</button>
+              <button class="event-filter-tag px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-full text-xs font-semibold" data-category="Social">Social</button>
+              <button class="event-filter-tag px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-full text-xs font-semibold" data-category="Career">Career</button>
+              <button class="event-filter-tag px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-full text-xs font-semibold" data-category="Sports">Sports</button>
             </div>
           </div>
 
-          <div class="grid-three-seven scheduler-layout">
-            <!-- Left Side: Choose Advisor / Category -->
-            <div class="card selector-pane">
-              <div class="pane-section">
-                <h3>1. Select Category</h3>
-                <div class="radio-vertical">
-                  <label class="radio-card active">
-                    <input type="radio" name="scheduler-category" value="advising" checked>
-                    <div class="radio-card-content">
-                      <strong>Academic Advising</strong>
-                      <span>Course selection, scheduling, GPA guidance</span>
-                    </div>
-                  </label>
-                  <label class="radio-card">
-                    <input type="radio" name="scheduler-category" value="career">
-                    <div class="radio-card-content">
-                      <strong>Career Services</strong>
-                      <span>Mock interviews, resume review, internship prep</span>
-                    </div>
-                  </label>
-                  <label class="radio-card">
-                    <input type="radio" name="scheduler-category" value="it">
-                    <div class="radio-card-content">
-                      <strong>IT Help Desk</strong>
-                      <span>Campus wifi, student email, software support</span>
-                    </div>
-                  </label>
-                </div>
-              </div>
+          <!-- Catalog Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="events-catalog-grid">
+            <!-- Dynamically populated in app.js -->
+          </div>
+        </section>
 
-              <div class="pane-section border-top">
-                <h3>2. Available Advisors</h3>
-                <div class="advisor-list-pickers" id="advisor-picker-list">
-                  <!-- Dynamically populated based on selected category -->
-                </div>
-              </div>
-            </div>
+        <!-- ================= VIEW 5: CLUB BROWSER ================= -->
+        <section id="view-clubs" class="view-panel space-y-6 hidden">
+          <div>
+            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Student Clubs Directory</h1>
+            <p class="text-sm text-slate-500 mt-1">Browse campus student-led clubs, check membership totals, and join networks.</p>
+          </div>
 
-            <!-- Right Side: Scheduling Calendar Grid -->
-            <div class="card calendar-pane">
-              <div class="calendar-header-bar">
-                <h2 id="calendar-view-title">Schedule Grid: Academic Advising</h2>
-                <div class="date-picker-wrap">
-                  <label for="calendar-date" class="sr-only">Date</label>
-                  <input type="date" id="calendar-date" value="2026-08-03">
-                </div>
-              </div>
+          <!-- Catalog Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="clubs-catalog-grid">
+            <!-- Dynamically populated in app.js -->
+          </div>
+        </section>
 
-              <div class="calendar-slots-grid" id="calendar-slots-container">
-                <!-- Dynamically populated list of slots -->
+        <!-- ================= VIEW 6: ACADEMIC CALENDAR ================= -->
+        <section id="view-calendar" class="view-panel space-y-6 hidden">
+          <div>
+            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Academic Calendar 2026</h1>
+            <p class="text-sm text-slate-500 mt-1">Review key university milestones, deadlines, and semester exam periods.</p>
+          </div>
+
+          <!-- Date Timeline Cards -->
+          <div class="max-w-3xl bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+            <h2 class="font-extrabold text-slate-800 text-lg border-b border-slate-100 pb-3 mb-6">Upcoming Semester Milestones</h2>
+            
+            <div class="relative border-l-2 border-slate-200 ml-4 space-y-8 pb-4">
+              <!-- Event 1 -->
+              <div class="relative pl-6">
+                <div class="absolute -left-[9px] top-1.5 w-4 h-4 rounded-full bg-blue-500 border-4 border-white flex-shrink-0"></div>
+                <div class="flex items-center justify-between gap-4">
+                  <h3 class="font-bold text-slate-800 text-sm">Fall Registration Starts</h3>
+                  <span class="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">August 10, 2026</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">Course catalog unlocks for enrollment. Students can register for standard and elective classes via the Class Register portal.</p>
               </div>
               
-              <div class="calendar-hint">
-                <p>ℹ️ Select an available time slot to open the booking confirmation modal. In accordance with FERPA rules, all student information remains secure.</p>
+              <!-- Event 2 -->
+              <div class="relative pl-6">
+                <div class="absolute -left-[9px] top-1.5 w-4 h-4 rounded-full bg-emerald-500 border-4 border-white flex-shrink-0"></div>
+                <div class="flex items-center justify-between gap-4">
+                  <h3 class="font-bold text-slate-800 text-sm">First Day of Classes</h3>
+                  <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">August 24, 2026</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">Fall 2026 semester begins. In-person lectures and laboratory rotations open across campuses.</p>
+              </div>
+
+              <!-- Event 3 -->
+              <div class="relative pl-6">
+                <div class="absolute -left-[9px] top-1.5 w-4 h-4 rounded-full bg-red-500 border-4 border-white flex-shrink-0"></div>
+                <div class="flex items-center justify-between gap-4">
+                  <h3 class="font-bold text-slate-800 text-sm">Add/Drop Deadline</h3>
+                  <span class="text-xs font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full">September 04, 2026</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">Final date to alter class registrations without academic transcripts record adjustments or financial penalties.</p>
+              </div>
+
+              <!-- Event 4 -->
+              <div class="relative pl-6">
+                <div class="absolute -left-[9px] top-1.5 w-4 h-4 rounded-full bg-purple-500 border-4 border-white flex-shrink-0"></div>
+                <div class="flex items-center justify-between gap-4">
+                  <h3 class="font-bold text-slate-800 text-sm">Midterm Exam Week</h3>
+                  <span class="text-xs font-bold text-purple-600 bg-purple-50 px-2 py-0.5 rounded-full">Oct 12 - Oct 16, 2026</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">Standard midterm assessment period. Check individual course syllabi for exam classroom assignments and virtual test links.</p>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- ================= ADMIN / EXECUTIVE VIEW ================= -->
-        <section id="view-admin" class="page-view admin-only hidden">
-          <div class="view-header">
-            <div>
-              <h1>CampusConnect Admin Dashboard</h1>
-              <p>Simulating view for VP Dr. Susan Walker and CFO David Chen. System KPIs are compiled in real-time.</p>
-            </div>
-            <div class="admin-controls">
-              <button id="reset-database-btn" class="btn btn-outline">Reset Demo Data</button>
-            </div>
+        <!-- ================= VIEW 4: APPOINTMENT SCHEDULER ================= -->
+        <section id="view-scheduler" class="view-panel space-y-6 hidden">
+          <div>
+            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Appointment Scheduler</h1>
+            <p class="text-sm text-slate-500 mt-1">Book advising, careers services, or IT technical support consultations.</p>
           </div>
 
-          <!-- KPI Cards Grid -->
-          <div class="grid-four-col admin-kpi-grid">
-            <div class="card kpi-card">
-              <div class="kpi-icon bg-blue-light text-navy">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                </svg>
-              </div>
-              <div class="kpi-value" id="kpi-wau">1,250</div>
-              <div class="kpi-label">Weekly Active Users (WAU)</div>
-            </div>
-
-            <div class="card kpi-card">
-              <div class="kpi-icon bg-emerald-light text-emerald">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                  <polyline points="14 2 14 8 20 8" />
-                  <line x1="16" y1="13" x2="8" y2="13" />
-                  <line x1="16" y1="17" x2="8" y2="17" />
-                  <polyline points="10 9 9 9 8 9" />
-                </svg>
-              </div>
-              <div class="kpi-value" id="kpi-registrations">480</div>
-              <div class="kpi-label">Total Event RSVPs</div>
-            </div>
-
-            <div class="card kpi-card">
-              <div class="kpi-icon bg-accent-light text-accent">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
-                  <line x1="8" y1="21" x2="16" y2="21" />
-                  <line x1="12" y1="17" x2="12" y2="21" />
-                </svg>
-              </div>
-              <div class="kpi-value" id="kpi-queries">890</div>
-              <div class="kpi-label">AI Assistant Queries</div>
-            </div>
-
-            <div class="card kpi-card border-success">
-              <div class="kpi-icon bg-success-light text-success">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.952 11.952 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                </svg>
-              </div>
-              <div class="kpi-value text-success" id="kpi-ferpa">100%</div>
-              <div class="kpi-label">FERPA Security Audit</div>
-            </div>
-          </div>
-
-          <!-- Stakeholder Specific Reports -->
-          <div class="grid-two-col admin-reports">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
             
-            <!-- Dr. Susan Walker's Sponsor Portal View -->
-            <div class="card reports-card report-susan">
-              <div class="reports-header border-bottom">
-                <div class="avatar av-sponsor">SW</div>
-                <div>
-                  <h3>Dr. Susan Walker's VP Agenda</h3>
-                  <span class="badge badge-beta">Engagement Focused</span>
+            <!-- Selection Panel -->
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-5">
+              <div>
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-3">1. Choose Department</h3>
+                <div class="space-y-2">
+                  <label class="flex items-center justify-between border border-slate-200 rounded-xl p-3.5 bg-slate-50 hover:bg-slate-100 cursor-pointer transition duration-150 outline-none selection-radio-card active">
+                    <div class="flex items-center gap-3">
+                      <input type="radio" name="scheduler-category" value="advising" checked class="w-4 h-4 text-navy-900 focus:ring-navy-900">
+                      <div class="text-xs">
+                        <strong class="block text-slate-800 font-bold">Academic Advising</strong>
+                        <span class="text-slate-400 block mt-0.5">Course catalogs & scheduling</span>
+                      </div>
+                    </div>
+                  </label>
+                  <label class="flex items-center justify-between border border-slate-200 rounded-xl p-3.5 bg-slate-50 hover:bg-slate-100 cursor-pointer transition duration-150 outline-none selection-radio-card">
+                    <div class="flex items-center gap-3">
+                      <input type="radio" name="scheduler-category" value="career" class="w-4 h-4 text-navy-900 focus:ring-navy-900">
+                      <div class="text-xs">
+                        <strong class="block text-slate-800 font-bold">Career Development</strong>
+                        <span class="text-slate-400 block mt-0.5">CV reviews & interviews</span>
+                      </div>
+                    </div>
+                  </label>
+                  <label class="flex items-center justify-between border border-slate-200 rounded-xl p-3.5 bg-slate-50 hover:bg-slate-100 cursor-pointer transition duration-150 outline-none selection-radio-card">
+                    <div class="flex items-center gap-3">
+                      <input type="radio" name="scheduler-category" value="it" class="w-4 h-4 text-navy-900 focus:ring-navy-900">
+                      <div class="text-xs">
+                        <strong class="block text-slate-800 font-bold">IT Help Desk</strong>
+                        <span class="text-slate-400 block mt-0.5">Campus wifi & credentials</span>
+                      </div>
+                    </div>
+                  </label>
                 </div>
               </div>
-              <div class="card-body py-4">
-                <p class="text-sm text-slate-500 mb-4">Focusing on modern designs to wow the Trustees at the Board of Trustees meeting.</p>
-                <div class="goal-progress-wrap">
-                  <div class="goal-item">
-                    <span class="goal-name">Student Satisfaction Rating</span>
-                    <div class="progress-bar-wrap">
-                      <div class="progress-bar-fill bg-navy" style="width: 94%;"></div>
-                    </div>
-                    <span class="goal-pct">94%</span>
-                  </div>
-                  <div class="goal-item">
-                    <span class="goal-name">Fragmented System Migration</span>
-                    <div class="progress-bar-wrap">
-                      <div class="progress-bar-fill bg-accent" style="width: 100%;"></div>
-                    </div>
-                    <span class="goal-pct">5 / 5 Ported</span>
-                  </div>
-                  <div class="goal-item">
-                    <span class="goal-name">AI Assistant Adoption Speed</span>
-                    <div class="progress-bar-wrap">
-                      <div class="progress-bar-fill bg-success" style="width: 82%;"></div>
-                    </div>
-                    <span class="goal-pct">82%</span>
-                  </div>
+
+              <div class="border-t border-slate-100 pt-4">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-3">2. Available Staff</h3>
+                <div id="advisor-picker-list" class="space-y-1">
+                  <!-- Dynamically populated in app.js -->
                 </div>
               </div>
             </div>
 
-            <!-- David Chen's CFO Budget Portal View -->
-            <div class="card reports-card report-david">
-              <div class="reports-header border-bottom">
-                <div class="avatar av-cfo">DC</div>
-                <div>
-                  <h3>David Chen's CFO Expense Ledger</h3>
-                  <span class="badge badge-cfo">Cost Containment</span>
+            <!-- Calendar Schedule Slots Grid -->
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm lg:col-span-2 space-y-4">
+              <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 border-b border-slate-100 pb-3">
+                <h2 id="calendar-view-title" class="font-extrabold text-lg text-slate-800">Schedule Grid: Academic Advising</h2>
+                <div class="relative">
+                  <input type="date" id="calendar-date" value="2026-08-03" class="border border-slate-300 rounded-lg px-3 py-1.5 outline-none text-xs focus:border-navy-900 bg-slate-50 font-semibold text-slate-700">
                 </div>
               </div>
-              <div class="card-body py-4">
-                <div class="budget-summary-panel">
-                  <div class="summary-metric">
-                    <span class="metric-title">Allocated Budget</span>
-                    <span class="metric-val">$5,000</span>
-                  </div>
-                  <div class="summary-metric">
-                    <span class="metric-title">Actual Costs</span>
-                    <span class="metric-val text-success">$3,500</span>
-                  </div>
-                  <div class="summary-metric">
-                    <span class="metric-title">Favorable Variance</span>
-                    <span class="metric-val text-emerald">+$1,500</span>
-                  </div>
-                </div>
 
-                <!-- Budget bar visualizer -->
-                <div class="progress-bar-wrap budget-bar mt-4">
-                  <div class="progress-bar-fill bg-success" style="width: 70%;"></div>
-                </div>
-                <div class="flex justify-between text-xs text-slate-400 mt-1">
-                  <span>Spend: 70%</span>
-                  <span>Target Budget cap: $5,000</span>
-                </div>
+              <!-- Available slots -->
+              <div id="calendar-slots-container" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <!-- Dynamically populated in app.js -->
+              </div>
+
+              <div class="bg-slate-50 text-[11px] text-slate-400/80 p-3 rounded-lg border border-slate-200">
+                ⚠️ All booking events must follow the BlueSky scheduling guide. All student information remains 100% locally secure.
               </div>
             </div>
 
           </div>
         </section>
 
-      </div>
-    </main>
+        <!-- ================= VIEW 7: ADMIN METRICS (RENAMED AND RE-ROUTED) ================= -->
+        <section id="view-admin-metrics" class="view-panel space-y-6 hidden">
+          <!-- Dynamically rendering dashboards inside app.js -->
+          <div id="admin-view-dispatcher" class="space-y-6"></div>
+        </section>
 
+      </main>
+    </div>
   </div>
 
-  <!-- Booking Confirmation Modal -->
-  <div id="booking-modal" class="modal-overlay">
-    <div class="modal-card booking-modal-card animate-scale-up">
-      <div class="modal-header border-bottom">
-        <h2>Confirm Appointment</h2>
-        <button class="modal-close" id="close-booking-modal-btn">&times;</button>
+  <!-- Appointment Booking Modal -->
+  <div id="booking-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50 transition-opacity duration-300">
+    <div class="bg-white rounded-2xl shadow-2xl border-t-8 border-navy-900 max-w-lg w-full p-6 relative transform transition-transform duration-300 scale-95" id="booking-modal-content">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+        <h2 class="text-lg font-bold text-slate-850">Confirm Appointment Booking</h2>
+        <button class="text-slate-400 hover:text-slate-600 text-xl font-bold font-mono outline-none" id="close-booking-modal-btn">&times;</button>
       </div>
-      <div class="modal-body py-4" id="booking-modal-details">
-        <!-- JS will populate details here -->
+      <div class="space-y-4" id="booking-modal-details">
+        <!-- Loaded dynamically -->
       </div>
-      <div class="modal-footer border-top">
-        <button class="btn btn-outline" id="cancel-booking-btn">Cancel</button>
-        <button class="btn btn-primary" id="confirm-booking-btn">Confirm Booking</button>
+      <div class="flex justify-end gap-3 border-t border-slate-100 pt-4 mt-6">
+        <button class="px-4 py-2 border border-slate-350 text-slate-700 font-semibold rounded-lg hover:bg-slate-50 text-xs transition duration-150" id="cancel-booking-btn">Cancel</button>
+        <button class="px-4 py-2 bg-navy-900 hover:bg-navy-800 text-white font-semibold rounded-lg text-xs transition duration-150 shadow-md" id="confirm-booking-btn">Confirm Booking</button>
       </div>
     </div>
   </div>
 
-  <!-- AI Campus Assistant Float Widget (Bottom Right) -->
-  <div id="ai-chat-widget" class="ai-chat-widget">
-    <button class="ai-widget-trigger animate-bounce" id="ai-chat-trigger" aria-label="Ask AI Campus Assistant">
-      <!-- Chat Bot SVG Icon -->
-      <svg class="trigger-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+  <!-- AI Chatbot Floating Widget -->
+  <div id="ai-chat-widget" class="fixed bottom-6 right-6 z-40">
+    
+    <!-- Launcher Button -->
+    <button id="ai-chat-trigger" class="flex items-center gap-3 bg-navy-900 hover:bg-navy-800 text-white font-bold px-4 py-3 rounded-full shadow-2xl border border-navy-800 hover:scale-105 transition-all duration-150 outline-none">
+      <svg class="w-6 h-6 text-white flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <rect x="2" y="2" width="20" height="15" rx="2" ry="2" />
         <polyline points="2 17 2 22 7 17" />
         <circle cx="8" cy="9" r="1.5" fill="currentColor"/>
         <circle cx="16" cy="9" r="1.5" fill="currentColor"/>
         <path d="M10 13c1 1 3 1 4 0" stroke-linecap="round"/>
       </svg>
-      <span class="trigger-text">Ask AI Assistant</span>
+      <span class="text-sm">Ask AI Assistant</span>
     </button>
 
     <!-- Expandable Chat Panel -->
-    <div class="ai-chat-panel" id="ai-chat-panel">
-      <div class="chat-header">
-        <div class="chat-brand">
-          <div class="chat-avatar">AI</div>
+    <div id="ai-chat-panel" class="absolute bottom-16 right-0 w-80 sm:w-96 h-[480px] bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col hidden animate-scale-up">
+      <!-- Chat Header -->
+      <div class="bg-navy-900 text-white px-4 py-3 flex items-center justify-between flex-shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-full bg-blue-800 border border-blue-600 flex items-center justify-center font-extrabold text-xs">AI</div>
           <div>
-            <h3>Campus Assistant</h3>
-            <span class="chat-status">🟢 Online | FERPA Secure</span>
+            <h3 class="text-xs font-bold leading-tight">BlueSky Campus Assistant</h3>
+            <span class="text-[9px] text-blue-200 block">🟢 Online | FERPA Secure</span>
           </div>
         </div>
-        <button class="chat-minimize" id="ai-chat-minimize-btn" aria-label="Minimize Chat">&minus;</button>
+        <button id="ai-chat-minimize-btn" class="text-white hover:text-blue-200 text-lg font-bold outline-none">&minus;</button>
       </div>
 
-      <div class="chat-history" id="ai-chat-history">
-        <div class="chat-message bot-message animate-fade-in">
-          <p>Hello! I am the BlueSky AI Campus Assistant. How can I help you navigate your dashboard, courses, or events today?</p>
+      <!-- Chat History Screen -->
+      <div id="ai-chat-history" class="flex-1 overflow-y-auto p-4 space-y-3.5 bg-slate-50">
+        <div class="bg-white border border-slate-200 text-slate-800 rounded-xl rounded-bl-none px-3.5 py-2.5 text-xs max-w-[85%] shadow-sm leading-relaxed">
+          Hello! I am your BlueSky AI Campus Assistant. Ask me campus policy questions or search event schedules! Try typing: "When does class registration start?" or "Tuition due date?"
         </div>
       </div>
 
-      <!-- Quick Question Pills -->
-      <div class="chat-pills-wrap">
-        <button class="chat-pill" data-question="Library hours?">🕒 Library hours?</button>
-        <button class="chat-pill" data-question="How to register for events?">📅 Registering for events?</button>
-        <button class="chat-pill" data-question="Who is my academic advisor?">🎓 Who is my advisor?</button>
-        <button class="chat-pill" data-question="Campus shuttle schedule?">🚌 Shuttle schedule?</button>
+      <!-- Chat Shortcuts -->
+      <div class="flex gap-1.5 p-2 bg-slate-100 overflow-x-auto whitespace-nowrap border-t border-slate-200 flex-shrink-0">
+        <button class="chat-pill bg-white border border-slate-250 hover:bg-blue-50 text-slate-600 hover:text-navy-900 px-3 py-1 rounded-full text-[10px] font-semibold transition" data-question="When does class registration start?">🕒 Registration Start?</button>
+        <button class="chat-pill bg-white border border-slate-250 hover:bg-blue-50 text-slate-600 hover:text-navy-900 px-3 py-1 rounded-full text-[10px] font-semibold transition" data-question="Add drop deadline?">📅 Add/Drop Deadline?</button>
+        <button class="chat-pill bg-white border border-slate-250 hover:bg-blue-50 text-slate-600 hover:text-navy-900 px-3 py-1 rounded-full text-[10px] font-semibold transition" data-question="Tuition due date?">💰 Tuition due date?</button>
+        <button class="chat-pill bg-white border border-slate-250 hover:bg-blue-50 text-slate-600 hover:text-navy-900 px-3 py-1 rounded-full text-[10px] font-semibold transition" data-question="Library hours?">📚 Library hours?</button>
       </div>
 
-      <form class="chat-input-bar" id="ai-chat-form">
-        <label for="ai-message-input" class="sr-only">Type a message</label>
-        <input type="text" id="ai-message-input" placeholder="Type campus query..." autocomplete="off">
-        <button type="submit" class="chat-send-btn" aria-label="Send message">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="22" y1="2" x2="11" y2="13" />
-            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+      <!-- Chat Input form -->
+      <form id="ai-chat-form" class="flex border-t border-slate-200 bg-white p-3 flex-shrink-0 gap-2">
+        <input type="text" id="ai-message-input" placeholder="Ask a question..." autocomplete="off" class="flex-1 outline-none text-xs px-2.5 py-2 border border-slate-200 rounded-lg focus:border-navy-900">
+        <button type="submit" class="bg-navy-900 hover:bg-navy-800 text-white rounded-lg p-2 flex items-center justify-center flex-shrink-0 outline-none">
+          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+            <line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" />
           </svg>
         </button>
       </form>
     </div>
   </div>
 
-  <!-- Link app.js script -->
+  <!-- Include Main Application Javascript logic -->
   <script src="app.js"></script>
 </body>
 </html>

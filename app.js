@@ -1,30 +1,23 @@
-/* CampusConnect Application State and Logic */
+/* CampusConnect Core Javascript Controller */
 
 document.addEventListener('DOMContentLoaded', () => {
-  
+
   // ================= STATE MANAGEMENT =================
   const state = {
     currentUser: {
-      username: 'emily.chen@bluesky.edu',
-      name: 'Emily Chen',
-      role: 'student',
-      avatar: 'EC'
+      username: '',
+      name: '',
+      role: '', // 'student' or 'admin'
+      avatar: ''
     },
-    isLoggedIn: false, // Starts as false so login modal is shown
     
-    // Seeded registered campus events (Default for Emily)
-    registeredEvents: [
-      { id: 1, title: "Fall Career Fair 2026", date: "Aug 5, 2026", location: "Student Union Hall A", category: "Career" },
-      { id: 2, title: "AI in Project Management", date: "Aug 12, 2026", location: "Science Center Room 102", category: "Academic" }
-    ],
-
-    // Seeded upcoming appointments (Default for Emily)
-    appointments: [
-      { id: 101, advisor: "Prof. Helen Davis", role: "Academic Advisor", date: "2026-08-03", time: "2:00 PM", location: "Advising Building R12" },
-      { id: 102, advisor: "Sarah Jenkins", role: "Career Counselor", date: "2026-08-06", time: "10:00 AM", location: "Career Services Suite B" }
-    ],
-
-    // All available Events in Catalog
+    // Seeded data that gets synchronized to LocalStorage
+    registeredEvents: [],
+    appointments: [],
+    enrolledClasses: [],
+    joinedClubs: [],
+    
+    // Static catalogs
     eventsCatalog: [
       { id: 1, title: "Fall Career Fair 2026", date: "Aug 5, 2026", time: "10:00 AM - 3:00 PM", location: "Student Union Hall A", category: "Career", seatsLeft: 15, maxSeats: 100, speaker: "Various Employers" },
       { id: 2, title: "AI in Project Management", date: "Aug 12, 2026", time: "2:00 PM - 3:30 PM", location: "Science Center Room 102", category: "Academic", seatsLeft: 8, maxSeats: 50, speaker: "Dr. Susan Walker" },
@@ -34,7 +27,23 @@ document.addEventListener('DOMContentLoaded', () => {
       { id: 6, title: "Resume Writing Workshop", date: "Aug 14, 2026", time: "1:00 PM - 2:30 PM", location: "Career Services Suite B", category: "Career", seatsLeft: 0, maxSeats: 30, speaker: "Sarah Jenkins" }
     ],
 
-    // Advisors listing by category
+    classesCatalog: [
+      { code: "CS101", title: "Introduction to Computer Science", credits: 3, instructor: "Prof. Alan Turing", schedule: "Mon/Wed 10:00 AM", seatsLeft: 12, maxSeats: 30, department: "CS" },
+      { code: "BUS200", title: "Principles of Management", credits: 3, instructor: "Prof. David Chen", schedule: "Tue/Thu 1:00 PM", seatsLeft: 25, maxSeats: 40, department: "BUS" },
+      { code: "DATA301", title: "Introduction to Data Analytics", credits: 4, instructor: "Prof. Grace Hopper", schedule: "Wed/Fri 11:00 AM", seatsLeft: 5, maxSeats: 25, department: "DATA" },
+      { code: "CS202", title: "Data Structures & Algorithms", credits: 3, instructor: "Prof. Helen Davis", schedule: "Mon/Wed 2:00 PM", seatsLeft: 15, maxSeats: 30, department: "CS" },
+      { code: "BUS302", title: "Financial Accounting", credits: 3, instructor: "Prof. Sarah Jenkins", schedule: "Tue/Thu 9:00 AM", seatsLeft: 18, maxSeats: 35, department: "BUS" }
+    ],
+
+    clubsCatalog: [
+      { name: "Robotics Club", category: "Technology", members: 42, description: "Building autonomous aerial drone systems and arm mechanisms for local battles." },
+      { name: "Chess Club", category: "Social", members: 28, description: "Open play evenings and championship rank brackets for novice and grandmasters alike." },
+      { name: "Finance Society", category: "Academic", members: 65, description: "Networking circles, resume revisions, and simulated case studies for financial careers." },
+      { name: "Outdoor Adventure Club", category: "Social", members: 110, description: "Weekend hiking treks, camping under the stars, and mountain climbing expeditions." },
+      { name: "Creative Writing Guild", category: "Academic", members: 19, description: "Weekly sharing circles, peer critique review blocks, and publishing guidance." }
+    ],
+
+    // Calendar Availability
     advisors: {
       advising: [
         { id: 'adv-1', name: "Prof. Helen Davis", role: "Senior Academic Advisor" },
@@ -51,590 +60,744 @@ document.addEventListener('DOMContentLoaded', () => {
       ]
     },
 
-    // Administrative KPI Metrics (updated live)
+    // Administrative KPI Values (updates via CSV parser, set to requested defaults)
     metrics: {
-      wau: 1250,
-      rsvps: 480,
-      queries: 890,
-      ferpa: 100
+      activeStudents: 1420,
+      attendanceRate: 94.2,
+      utilizationRate: 88.5,
+      slaUptime: 99.9,
+      cpuUsage: 24,
+      memoryUsage: 48,
+      apiConnections: 12,
+      aiQueries: 890
     },
 
-    // Temporary storage for booking process
+    // Burndown sprint values
+    burndownData: [
+      { sprint: "Sprint 1", remaining: 80, budget: 1200 },
+      { sprint: "Sprint 2", remaining: 55, budget: 2400 },
+      { sprint: "Sprint 3", remaining: 30, budget: 3500 },
+      { sprint: "Sprint 4", remaining: 5, budget: 4200 }
+    ],
+
+    // IT System logs
+    systemLogs: [
+      { timestamp: "2026-08-01 12:14:02", level: "INFO", message: "SSO Gateway handshake completed for emily.chen@bluesky.edu." },
+      { timestamp: "2026-08-01 12:15:33", level: "INFO", message: "Class registration sync: CS101 enrollment successful." },
+      { timestamp: "2026-08-01 12:18:11", level: "WARN", message: "API connection limit reached for Career Gateway. Queue active." },
+      { timestamp: "2026-08-01 12:20:45", level: "ERROR", message: "Failed connection to legacy Advising Portal database (Timeout)." },
+      { timestamp: "2026-08-01 12:21:02", level: "INFO", message: "Fallback mock dataset activated for legacy portal systems." },
+      { timestamp: "2026-08-01 12:24:50", level: "INFO", message: "FERPA audit log file synchronized to Priya Patel's console." }
+    ],
+
+    // Audit logs
+    auditLogs: [
+      { timestamp: "2026-08-01 12:14:05", user: "Emily Chen (Student)", action: "Access Advisor Calendar", resource: "Advising Records", status: "Compliant" },
+      { timestamp: "2026-08-01 12:15:35", user: "Emily Chen (Student)", action: "Register CS101", resource: "Student Enrollments", status: "Compliant" },
+      { timestamp: "2026-08-01 12:19:22", user: "Kevin Wong (IT Director)", action: "Backup Registry Database", resource: "System Databases", status: "Compliant" },
+      { timestamp: "2026-08-01 12:24:51", user: "Priya Patel (Security)", action: "Verify SSL Certificate", resource: "Network Firewall", status: "Compliant" }
+    ],
+
     tempBooking: null
   };
 
-  // Personas Details
+  // Preset personas
   const personas = {
-    emily: {
-      username: 'emily.chen@bluesky.edu',
-      name: 'Emily Chen',
-      role: 'Student',
-      avatar: 'EC',
-      alert: 'Reminder: Academic Advisor Meeting Tomorrow at 2:00 PM (Prof. Helen Davis)'
-    },
-    susan: {
-      username: 'susan.walker@bluesky.edu',
-      name: 'Dr. Susan Walker',
-      role: 'VP Student Affairs',
-      avatar: 'SW',
-      alert: 'Notice: Board of Trustees Meeting in 14 Days. Review CampusConnect visuals.'
-    },
-    david: {
-      username: 'david.chen@bluesky.edu',
-      name: 'David Chen',
-      role: 'Chief Financial Officer',
-      avatar: 'DC',
-      alert: 'Budget Check: Project costs strictly at $3,500 against $5,000 baseline cap.'
-    },
-    itsec: {
-      username: 'wong.patel@bluesky.edu',
-      name: 'Kevin & Priya',
-      role: 'IT & Security Officers',
-      avatar: 'KP',
-      alert: 'FERPA Shield: Active. All database integrations are fully simulated locally.'
-    }
+    emily: { username: 'emily.chen@bluesky.edu', name: 'Emily Chen', role: 'Student', avatar: 'EC', alert: 'Reminder: Academic Advisor Meeting Tomorrow at 2:00 PM (Prof. Helen Davis)' },
+    susan: { username: 'susan.walker@bluesky.edu', name: 'Dr. Susan Walker', role: 'VP Student Affairs', avatar: 'SW', alert: 'Notice: Board of Trustees Meeting in 14 Days. Review CampusConnect visuals.' },
+    david: { username: 'david.chen@bluesky.edu', name: 'David Chen', role: 'Chief Financial Officer', avatar: 'DC', alert: 'Budget Check: Project costs strictly at $3,500 against $5,000 baseline cap.' },
+    itsec: { username: 'wong.patel@bluesky.edu', name: 'K. Wong & P. Patel', role: 'IT & Security Officers', avatar: 'KP', alert: 'FERPA Shield: Active. All database integrations are fully simulated locally.' }
   };
 
-  // Chatbot responses database
+  // Chatbot logic queries
   const chatbotBrain = {
-    "library hours?": "🕒 The BlueSky Main Library is open Monday to Friday from 7:00 AM to 10:00 PM, and Saturday/Sunday from 9:00 AM to 6:00 PM. Group study rooms can be reserved online.",
-    "how to register for events?": "📅 Under the 'Event Directory' tab, you can browse upcoming events and register with a single click. RSVPs will automatically show on your main Dashboard!",
-    "who is my advisor?": "🎓 Your primary academic advisor is Prof. Helen Davis. You have a scheduled meeting with her tomorrow at 2:00 PM. Book or change meetings in 'Appointment Scheduler'.",
+    "when does class registration start?": "Fall 2026 Class Registration begins on August 10, 2026. You can register via the 'Class Register' tab!",
+    "add drop deadline?": "The Add/Drop deadline for Fall 2026 is September 4, 2026.",
+    "tuition due date?": "Tuition payments are due by August 17, 2026. Contact the CFO office for financial aid options.",
+    "library hours?": "Main Library is open Mon-Fri 7AM-10PM, Sat-Sun 9AM-6PM.",
     "campus shuttle schedule?": "🚌 The campus shuttle runs every 15 minutes between the Main Campus, North Dorms, and Science Center from 6:00 AM to 11:30 PM daily.",
     
     // Keyword catches
     "ferpa": "🔒 FERPA Shield: CampusConnect operates entirely on mock datasets. No actual student Personally Identifiable Information (PII) is transferred over the network, ensuring 100% compliance with Priya Patel's security guidelines.",
     "budget": "💰 Budget Ledger: CFO David Chen's cost-cap of $5,000 is perfectly met. Our client-side SPA structure incurs $0 in hosting or database subscription costs. Total dev costs stand at $3,500.",
     "board": "📆 Trustees Deadline: The presentation is scheduled for August 15. The demo includes functional Student Login, Class/Event RSVP, Scheduling, and AI Chatbot simulation.",
-    "susan": "🎓 VP Susan Walker's primary objective is ensuring a stellar user experience. This high-fidelity UI features custom HSL color-styling, responsive cards, and clean typography.",
-    "kevin": "💻 IT Director Kevin Wong's concerns about codebase stability and hosting complexities are resolved by utilizing a lightweight static HTML/CSS/JS model with zero server-side dependencies."
+    "susan": "🎓 VP Susan Walker's primary objective is ensuring a stellar user experience. This high-fidelity UI features custom HSL color-styling, responsive cards, and clean typography."
   };
 
-  // ================= DOM ELEMENTS =================
-  const dom = {
-    loginModal: document.getElementById('login-modal'),
-    loginForm: document.getElementById('login-form'),
-    forgotPasswordBtn: document.getElementById('forgot-password-btn'),
-    appLayout: document.getElementById('app-layout'),
-    logoutBtn: document.getElementById('logout-btn'),
-    
-    // Persona Trigger & Dropdown
-    personaTrigger: document.getElementById('persona-trigger'),
-    personaMenu: document.getElementById('persona-menu'),
-    currentAvatar: document.getElementById('current-avatar'),
-    currentPersonaName: document.getElementById('current-persona-name'),
-    currentPersonaRole: document.getElementById('current-persona-role'),
-    
-    // Navigation Tabs
-    navItems: document.querySelectorAll('.nav-item'),
-    navAdmin: document.getElementById('nav-admin'),
-    pageViews: document.querySelectorAll('.page-view'),
-    
-    // Dashboard Components
-    dashboardWelcomeTitle: document.getElementById('dashboard-welcome-title'),
-    dashboardAdvisorAlert: document.getElementById('dashboard-advisor-alert'),
-    alertTextBody: document.getElementById('alert-text-body'),
-    dismissAlertBtn: document.getElementById('dismiss-alert-btn'),
-    apptsCount: document.getElementById('appts-count'),
-    registeredEventsCount: document.getElementById('registered-events-count'),
-    appointmentsContainer: document.getElementById('appointments-list-container'),
-    registeredEventsContainer: document.getElementById('registered-events-list-container'),
-    
-    // Event Catalog Components
-    eventSearchBar: document.getElementById('event-search-bar'),
-    filterTags: document.querySelectorAll('.filter-tag'),
-    eventsCatalogGrid: document.getElementById('events-catalog-grid'),
-    
-    // Appointment Scheduler Components
-    schedulerCategoryRadio: document.getElementsByName('scheduler-category'),
-    advisorPickerList: document.getElementById('advisor-picker-list'),
-    calendarViewTitle: document.getElementById('calendar-view-title'),
-    calendarDate: document.getElementById('calendar-date'),
-    calendarSlotsContainer: document.getElementById('calendar-slots-container'),
-    
-    // Booking Confirmation Modal
-    bookingModal: document.getElementById('booking-modal'),
-    bookingModalDetails: document.getElementById('booking-modal-details'),
-    cancelBookingBtn: document.getElementById('cancel-booking-btn'),
-    confirmBookingBtn: document.getElementById('confirm-booking-btn'),
-    closeBookingModalBtn: document.getElementById('close-booking-modal-btn'),
-    
-    // AI Campus Assistant Widget
-    aiChatWidget: document.getElementById('ai-chat-widget'),
-    aiChatTrigger: document.getElementById('ai-chat-trigger'),
-    aiChatMinimizeBtn: document.getElementById('ai-chat-minimize-btn'),
-    aiChatHistory: document.getElementById('ai-chat-history'),
-    aiChatForm: document.getElementById('ai-chat-form'),
-    aiMessageInput: document.getElementById('ai-message-input'),
-    chatPills: document.querySelectorAll('.chat-pill'),
-    quickActionAi: document.getElementById('quick-action-ai'),
-    
-    // Admin Dashboard Components
-    resetDatabaseBtn: document.getElementById('reset-database-btn'),
-    kpiWau: document.getElementById('kpi-wau'),
-    kpiRegistrations: document.getElementById('kpi-registrations'),
-    kpiQueries: document.getElementById('kpi-queries'),
-    kpiFerpa: document.getElementById('kpi-ferpa'),
-    
-    // Toast Notification System
-    toastContainer: document.getElementById('toast-container')
-  };
-
-  // ================= TOAST NOTIFICATIONS =================
+  // ================= TOAST NOTIFICATION UTILITIES =================
   function showToast(message, type = 'info') {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+
     const toast = document.createElement('div');
     toast.className = `toast toast-${type}`;
     
-    // Define Toast Icons
     let icon = `
-      <svg class="w-5 h-5 text-navy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="12" cy="12" r="10" />
-        <line x1="12" y1="16" x2="12" y2="12" />
-        <line x1="12" y1="8" x2="12.01" y2="8" />
+      <svg class="w-5 h-5 text-blue-800 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" />
       </svg>
     `;
     if (type === 'success') {
       icon = `
-        <svg class="w-5 h-5 text-emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg class="w-5 h-5 text-emerald-600 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <polyline points="20 6 9 17 4 12" />
         </svg>
       `;
     } else if (type === 'warning') {
       icon = `
-        <svg class="w-5 h-5 text-red-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg class="w-5 h-5 text-red-600 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-          <line x1="12" y1="9" x2="12" y2="13"/>
-          <line x1="12" y1="17" x2="12.01" y2="17"/>
+          <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
         </svg>
       `;
     }
 
     toast.innerHTML = `
       ${icon}
-      <div class="toast-content">${message}</div>
-      <button class="toast-close">&times;</button>
+      <div class="text-xs font-semibold text-slate-700 flex-1 leading-normal">${message}</div>
+      <button class="text-slate-400 hover:text-slate-650 text-base font-bold outline-none">&times;</button>
     `;
 
-    dom.toastContainer.appendChild(toast);
-
-    // Auto dismiss after 3 seconds
-    const dismissTimer = setTimeout(() => {
-      dismissToast(toast);
-    }, 3000);
-
-    // Click to dismiss
-    toast.querySelector('.toast-close').addEventListener('click', () => {
-      clearTimeout(dismissTimer);
-      dismissToast(toast);
-    });
-  }
-
-  function dismissToast(toast) {
-    toast.style.animation = 'viewFadeIn 0.2s ease reverse forwards';
-    toast.addEventListener('animationend', () => {
-      toast.remove();
-    });
-  }
-
-  // ================= LOGIN & AUTHENTICATION =================
-  dom.loginForm.addEventListener('submit', (e) => {
-    e.preventDefault();
+    container.appendChild(toast);
     
-    // Simulate Login success
-    state.isLoggedIn = true;
-    dom.loginModal.classList.remove('login-active');
-    dom.appLayout.style.display = 'grid'; // Show main layout
-    
-    // Set custom username if typed
-    const inputUser = document.getElementById('username').value.trim();
-    if (inputUser) {
-      state.currentUser.username = inputUser;
-      // Extract name from email if possible
-      if (inputUser.includes('@')) {
-        const parts = inputUser.split('@')[0].split('.');
-        state.currentUser.name = parts.map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ');
-      } else {
-        state.currentUser.name = inputUser;
-      }
-    }
-    
-    // Initialise elements
-    updateUserPersona('emily'); // Reset to default Student Emily Chen first
-    renderDashboard();
-    renderEventsCatalog();
-    initScheduler();
-    updateAdminMetrics();
-    
-    showToast(`SSO Authenticated. Welcome to CampusConnect!`, 'success');
-  });
+    // Slide in
+    setTimeout(() => {
+      toast.classList.add('show');
+    }, 10);
 
-  dom.forgotPasswordBtn.addEventListener('click', (e) => {
-    e.preventDefault();
-    showToast("Password reset link sent to your university registered device.", "warning");
-  });
-
-  dom.logoutBtn.addEventListener('click', () => {
-    state.isLoggedIn = false;
-    dom.appLayout.style.display = 'none';
-    dom.loginModal.classList.add('login-active');
-    document.getElementById('password').value = '';
-    showToast("Logged out from BlueSky University Secure SSO.", "info");
-  });
-
-  // ================= PERSONA SELECTION MENU =================
-  dom.personaTrigger.addEventListener('click', (e) => {
-    e.stopPropagation();
-    dom.personaTrigger.parentElement.classList.toggle('open');
-  });
-
-  document.addEventListener('click', () => {
-    dom.personaTrigger.parentElement.classList.remove('open');
-    dom.personaMenu.classList.remove('open');
-  });
-
-  const menuItems = dom.personaMenu.querySelectorAll('.menu-item');
-  menuItems.forEach(item => {
-    item.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const pKey = item.getAttribute('data-persona');
-      
-      // Update Menu Active UI
-      menuItems.forEach(mi => mi.classList.remove('active'));
-      item.classList.add('active');
-      
-      updateUserPersona(pKey);
-      dom.personaTrigger.parentElement.classList.remove('open');
-    });
-  });
-
-  function updateUserPersona(pKey) {
-    const selected = personas[pKey];
-    if (!selected) return;
-
-    state.currentUser = {
-      username: selected.username,
-      name: selected.name,
-      role: pKey === 'emily' ? 'student' : 'admin',
-      avatar: selected.avatar
+    const dismiss = () => {
+      toast.classList.remove('show');
+      toast.addEventListener('transitionend', () => toast.remove());
     };
 
-    // Update Header UI
-    dom.currentAvatar.textContent = selected.avatar;
-    dom.currentAvatar.className = `avatar av-${pKey === 'itsec' ? 'it' : pKey === 'susan' ? 'sponsor' : pKey === 'david' ? 'cfo' : 'student'}`;
-    dom.currentPersonaName.textContent = selected.name;
-    dom.currentPersonaRole.textContent = selected.role;
+    const timer = setTimeout(dismiss, 3500);
 
-    // Update Dashboard Welcome Banner
-    dom.dashboardWelcomeTitle.textContent = `Welcome back, ${selected.name.split(' ')[0]}!`;
+    toast.querySelector('button').addEventListener('click', () => {
+      clearTimeout(timer);
+      dismiss();
+    });
+  }
+
+  // ================= LOCALSTORAGE PERSISTENCE =================
+  function loadState() {
+    // 1. Authenticated session check
+    if (localStorage.getItem('cc_logged_in') !== 'true') {
+      window.location.href = 'login.html';
+      return;
+    }
+
+    // 2. Load active role
+    const activePersonaKey = localStorage.getItem('cc_persona') || 'emily';
+    const p = personas[activePersonaKey] || personas.emily;
+    state.currentUser = {
+      username: p.username,
+      name: p.name,
+      role: activePersonaKey === 'emily' ? 'student' : 'admin',
+      avatar: p.avatar,
+      key: activePersonaKey
+    };
+
+    // 3. Load registered events
+    const savedEvents = localStorage.getItem('cc_registered_events');
+    if (savedEvents) {
+      state.registeredEvents = JSON.parse(savedEvents);
+    } else {
+      // Seed default events
+      state.registeredEvents = [
+        { id: 1, title: "Fall Career Fair 2026", date: "Aug 5, 2026", location: "Student Union Hall A", category: "Career" },
+        { id: 2, title: "AI in Project Management", date: "Aug 12, 2026", location: "Science Center Room 102", category: "Academic" }
+      ];
+      saveState();
+    }
+
+    // 4. Load appointments
+    const savedAppts = localStorage.getItem('cc_appointments');
+    if (savedAppts) {
+      state.appointments = JSON.parse(savedAppts);
+    } else {
+      state.appointments = [
+        { id: 101, advisor: "Prof. Helen Davis", role: "Academic Advisor", date: "2026-08-03", time: "2:00 PM", location: "Advising Building R12" },
+        { id: 102, advisor: "Sarah Jenkins", role: "Career Counselor", date: "2026-08-06", time: "10:00 AM", location: "Career Services Suite B" }
+      ];
+      saveState();
+    }
+
+    // 5. Load classes
+    const savedClasses = localStorage.getItem('cc_enrolled_classes');
+    state.enrolledClasses = savedClasses ? JSON.parse(savedClasses) : [];
+
+    // 6. Load clubs
+    const savedClubs = localStorage.getItem('cc_joined_clubs');
+    state.joinedClubs = savedClubs ? JSON.parse(savedClubs) : [];
+
+    // 7. Load custom parsed metrics
+    const savedMetrics = localStorage.getItem('cc_metrics');
+    if (savedMetrics) {
+      state.metrics = JSON.parse(savedMetrics);
+    }
+
+    const savedBurndown = localStorage.getItem('cc_burndown');
+    if (savedBurndown) {
+      state.burndownData = JSON.parse(savedBurndown);
+    }
+
+    // Initialize UI Elements
+    updatePersonaHeaderUI(activePersonaKey);
+    renderDashboard();
+    renderClasses();
+    renderEventsCatalog();
+    initScheduler();
+    renderClubs();
+  }
+
+  function saveState() {
+    localStorage.setItem('cc_registered_events', JSON.stringify(state.registeredEvents));
+    localStorage.setItem('cc_appointments', JSON.stringify(state.appointments));
+    localStorage.setItem('cc_enrolled_classes', JSON.stringify(state.enrolledClasses));
+    localStorage.setItem('cc_joined_clubs', JSON.stringify(state.joinedClubs));
+    localStorage.setItem('cc_metrics', JSON.stringify(state.metrics));
+    localStorage.setItem('cc_burndown', JSON.stringify(state.burndownData));
+  }
+
+  // ================= PERSONA SELECTION CONTROL =================
+  const dropdownTrigger = document.getElementById('persona-trigger');
+  const dropdownMenu = document.getElementById('persona-dropdown-menu');
+
+  if (dropdownTrigger && dropdownMenu) {
+    dropdownTrigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      dropdownMenu.classList.toggle('hidden');
+    });
+
+    document.addEventListener('click', () => {
+      dropdownMenu.classList.add('hidden');
+    });
+
+    dropdownMenu.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const pKey = btn.getAttribute('data-persona');
+        localStorage.setItem('cc_persona', pKey);
+        dropdownMenu.classList.add('hidden');
+        
+        // Reload entire dashboard context
+        loadState();
+        showToast(`Switched view to simulated role: ${personas[pKey].name}`, "success");
+      });
+    });
+  }
+
+  function updatePersonaHeaderUI(pKey) {
+    const p = personas[pKey];
+    if (!p) return;
+
+    // Set header labels
+    document.getElementById('header-avatar').textContent = p.avatar;
+    document.getElementById('header-persona-name').textContent = p.name;
+    document.getElementById('header-persona-role').textContent = p.role;
     
-    // Update Advisor Alert Text dynamically based on persona
-    if (selected.alert) {
-      dom.dashboardAdvisorAlert.classList.remove('hidden');
-      dom.alertTextBody.textContent = selected.alert;
-    } else {
-      dom.dashboardAdvisorAlert.classList.add('hidden');
-    }
+    // Toggle Student-only Sidebar Navigation Tabs (Avoid empty white views)
+    const studentTabs = document.querySelectorAll('.student-only');
+    const adminTab = document.getElementById('nav-admin');
 
-    // Toggle Admin Navigation Tab & Admin Access
-    if (state.currentUser.role === 'admin') {
-      dom.navAdmin.classList.remove('hidden');
-      // Highlight admin badge/metrics
-      showToast(`Switched simulation role to: ${selected.name} (${selected.role})`, 'info');
+    if (pKey === 'emily') {
+      // Emily (Student) sees all registration/browse tabs; Admin Metrics is hidden
+      studentTabs.forEach(tab => tab.classList.remove('hidden'));
+      if (adminTab) adminTab.classList.add('hidden');
+      
+      // Toggle Dashboard Sub-Views: Show student dashboard container, hide admin dashboard container
+      document.getElementById('student-dashboard-content').classList.remove('hidden');
+      document.getElementById('admin-dashboard-fallback').classList.add('hidden');
     } else {
-      dom.navAdmin.classList.add('hidden');
-      // If currently in Admin tab, bounce user back to dashboard
-      const activeTab = document.querySelector('.nav-item.active');
-      if (activeTab && activeTab.getAttribute('data-target') === 'view-admin') {
-        switchTab('view-dashboard');
+      // Admin personas (Walker, Chen, IT Directors) ONLY see Dashboard & Admin Metrics
+      studentTabs.forEach(tab => tab.classList.add('hidden'));
+      if (adminTab) {
+        adminTab.classList.remove('hidden');
+        adminTab.classList.add('flex');
       }
+
+      // Toggle Dashboard Sub-Views: Hide student dashboard cards, show role-specific dashboard directly
+      document.getElementById('student-dashboard-content').classList.add('hidden');
+      document.getElementById('admin-dashboard-fallback').classList.remove('hidden');
+
+      // Populate Admin Dashboard contents in BOTH Dashboard and Admin Metrics views
+      renderAdminDashboardInContainer('admin-dashboard-fallback', pKey);
     }
 
-    // Re-render components with custom visibility
-    renderDashboard();
-    updateAdminMetrics();
+    // Populate the main Admin Metrics page view if clicked
+    renderAdminDashboardInContainer('admin-view-dispatcher', pKey);
   }
 
-  // ================= TAB NAVIGATION =================
-  dom.navItems.forEach(item => {
-    item.addEventListener('click', () => {
-      const targetView = item.getAttribute('data-target');
-      switchTab(targetView);
+  // ================= TAB MANAGEMENT =================
+  const tabs = document.querySelectorAll('.nav-tab');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      const target = tab.getAttribute('data-target');
+      switchTab(target);
     });
   });
 
-  // Quick Action navigation shortcuts
-  document.querySelectorAll('[data-action]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const action = btn.getAttribute('data-action');
-      if (action === 'go-schedule') {
-        switchTab('view-scheduler');
-      } else if (action === 'go-events') {
-        switchTab('view-events');
-      }
-    });
-  });
-
-  function switchTab(viewId) {
-    // Nav Items Active styling
-    dom.navItems.forEach(nav => {
-      if (nav.getAttribute('data-target') === viewId) {
-        nav.classList.add('active');
+  window.switchTab = function(viewId) {
+    tabs.forEach(t => {
+      if (t.getAttribute('data-target') === viewId) {
+        t.classList.add('bg-navy-800', 'text-white');
+        t.classList.remove('text-blue-100');
       } else {
-        nav.classList.remove('active');
+        t.classList.remove('bg-navy-800', 'text-white');
+        t.classList.add('text-blue-100');
       }
     });
 
-    // Page Views visibility
-    dom.pageViews.forEach(view => {
-      if (view.id === viewId) {
-        view.classList.add('active');
+    document.querySelectorAll('.view-panel').forEach(p => {
+      if (p.id === viewId) {
+        p.classList.remove('hidden');
+        p.classList.add('block');
       } else {
-        view.classList.remove('active');
+        p.classList.add('hidden');
+        p.classList.remove('block');
       }
     });
-  }
-
-  // Alert Banner Dismissal
-  dom.dismissAlertBtn.addEventListener('click', () => {
-    dom.dashboardAdvisorAlert.style.display = 'none';
-    showToast("Alert banner dismissed.", "info");
-  });
-
-  // ================= RENDERING: STUDENT DASHBOARD =================
-  function renderDashboard() {
-    // Render Appointments
-    dom.apptsCount.textContent = `${state.appointments.length} Active`;
-    if (state.appointments.length === 0) {
-      dom.appointmentsContainer.innerHTML = `
-        <div class="empty-state">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="8" x2="12" y2="12" />
-            <line x1="12" y1="16" x2="12.01" y2="16" />
-          </svg>
-          <p>No upcoming appointments found.</p>
-          <button class="btn btn-outline btn-sm mt-4" onclick="document.querySelector('[data-target=view-scheduler]').click()">Schedule Now</button>
-        </div>
-      `;
-    } else {
-      dom.appointmentsContainer.innerHTML = state.appointments.map(appt => `
-        <div class="appointment-card animate-fade-in" id="appt-card-${appt.id}">
-          <div class="appt-info-row">
-            <div>
-              <span class="appt-title">${appt.advisor}</span>
-              <div class="text-xs text-slate-400">${appt.role}</div>
-            </div>
-            <span class="appt-badge">Confirmed</span>
-          </div>
-          
-          <div class="appt-details">
-            <div class="appt-detail-item">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                <line x1="16" y1="2" x2="16" y2="6" />
-                <line x1="8" y1="2" x2="8" y2="6" />
-                <line x1="3" y1="10" x2="21" y2="10" />
-              </svg>
-              <span>${appt.date}</span>
-            </div>
-            <div class="appt-detail-item">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="12 6 12 12 16 14" />
-              </svg>
-              <span>${appt.time}</span>
-            </div>
-            <div class="appt-detail-item">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z" />
-                <circle cx="12" cy="10" r="3" />
-              </svg>
-              <span>${appt.location}</span>
-            </div>
-          </div>
-
-          <div class="appt-actions">
-            <button class="btn btn-outline" onclick="rescheduleAppointment(${appt.id})">Reschedule</button>
-            <button class="btn btn-danger" onclick="cancelAppointment(${appt.id})">Cancel</button>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    // Render Registered Events
-    dom.registeredEventsCount.textContent = `${state.registeredEvents.length} RSVPs`;
-    if (state.registeredEvents.length === 0) {
-      dom.registeredEventsContainer.innerHTML = `
-        <div class="empty-state">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
-          </svg>
-          <p>No registered events. Browse catalog to RSVP!</p>
-          <button class="btn btn-outline btn-sm mt-4" onclick="document.querySelector('[data-target=view-events]').click()">Browse Events</button>
-        </div>
-      `;
-    } else {
-      dom.registeredEventsContainer.innerHTML = state.registeredEvents.map(evt => `
-        <div class="event-dash-card animate-fade-in" id="dash-evt-card-${evt.id}">
-          <div class="event-dash-header">
-            <span class="event-dash-title">${evt.title}</span>
-            <span class="event-dash-category">${evt.category}</span>
-          </div>
-          <div class="event-dash-details">
-            <div>📅 ${evt.date}</div>
-            <div>📍 ${evt.location}</div>
-          </div>
-          <div class="appt-actions mt-4">
-            <button class="btn btn-danger btn-sm" onclick="cancelEventRegistration(${evt.id})">Cancel RSVP</button>
-          </div>
-        </div>
-      `).join('');
-    }
-  }
-
-  // Exposed Global Functions for inline onclick handlers on dynamic items
-  window.cancelAppointment = function(apptId) {
-    state.appointments = state.appointments.filter(appt => appt.id !== apptId);
-    renderDashboard();
-    showToast("Appointment canceled successfully.", "warning");
   };
 
-  window.rescheduleAppointment = function(apptId) {
-    showToast("Redirecting to Scheduler calendar view to pick a new date.", "info");
+  // Close Banner Button
+  const dismissAlertBtn = document.getElementById('dismiss-alert-btn');
+  if (dismissAlertBtn) {
+    dismissAlertBtn.addEventListener('click', () => {
+      document.getElementById('dashboard-advisor-alert').classList.add('hidden');
+      document.getElementById('dashboard-advisor-alert').classList.remove('flex');
+    });
+  }
+
+  // ================= VIEW: STUDENT DASHBOARD RENDERING =================
+  function renderDashboard() {
+    // 1. Appointments list
+    const apptContainer = document.getElementById('dash-appointments-list');
+    document.getElementById('badge-appt-count').textContent = `${state.appointments.length} Active`;
+    
+    if (state.appointments.length === 0) {
+      apptContainer.innerHTML = `
+        <div class="text-center py-6 text-slate-400 text-xs font-semibold">
+          No scheduled appointments.
+        </div>
+      `;
+    } else {
+      apptContainer.innerHTML = state.appointments.map(appt => `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
+          <div class="flex justify-between items-start">
+            <div>
+              <h4 class="font-bold text-slate-800 text-sm">${appt.advisor}</h4>
+              <p class="text-xs text-slate-500">${appt.role}</p>
+            </div>
+            <span class="bg-emerald-50 text-emerald-600 border border-emerald-200 text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-wider">Confirmed</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs text-slate-500">
+            <div class="flex items-center gap-1.5">
+              <span>📅</span> <span>${appt.date}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span>🕒</span> <span>${appt.time}</span>
+            </div>
+            <div class="flex items-center gap-1.5 col-span-2">
+              <span>📍</span> <span>${appt.location}</span>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 border-t border-slate-200/60 pt-3">
+            <button class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-[10px] font-bold" onclick="rescheduleAppointment(${appt.id})">Reschedule</button>
+            <button class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-[10px] font-bold" onclick="cancelAppointment(${appt.id})">Cancel</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // 2. Registered Events list
+    const eventContainer = document.getElementById('dash-events-list');
+    document.getElementById('badge-events-count').textContent = `${state.registeredEvents.length} RSVPs`;
+
+    if (state.registeredEvents.length === 0) {
+      eventContainer.innerHTML = `
+        <div class="text-center py-6 text-slate-400 text-xs font-semibold">
+          No registered events.
+        </div>
+      `;
+    } else {
+      eventContainer.innerHTML = state.registeredEvents.map(evt => `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col justify-between">
+          <div class="flex justify-between items-center mb-2">
+            <h4 class="font-bold text-slate-800 text-sm">${evt.title}</h4>
+            <span class="bg-blue-50 text-blue-600 text-[9px] px-2 py-0.5 rounded font-bold">${evt.category}</span>
+          </div>
+          <div class="text-xs text-slate-500 space-y-1">
+            <div>📅 Date: ${evt.date}</div>
+            <div>📍 Location: ${evt.location}</div>
+          </div>
+          <div class="flex justify-end mt-3 border-t border-slate-200/60 pt-2.5">
+            <button class="text-red-500 hover:text-red-700 text-[10px] font-bold" onclick="cancelRSVP(${evt.id})">Cancel RSVP</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // 3. Enrolled Classes list
+    const classContainer = document.getElementById('dash-schedule-list');
+    document.getElementById('badge-class-count').textContent = `${state.enrolledClasses.length} Enrolled`;
+
+    if (state.enrolledClasses.length === 0) {
+      classContainer.innerHTML = `
+        <div class="text-center py-6 text-slate-400 text-xs font-semibold bg-slate-50 rounded-xl border border-slate-200">
+          Not enrolled in any classes yet. Click "Class Register" tab to enroll.
+        </div>
+      `;
+    } else {
+      classContainer.innerHTML = state.enrolledClasses.map(code => {
+        const cls = state.classesCatalog.find(c => c.code === code);
+        if (!cls) return '';
+        return `
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex justify-between items-center">
+            <div>
+              <span class="font-bold text-xs bg-navy-900 text-white px-2 py-0.5 rounded mr-2 font-mono">${cls.code}</span>
+              <strong class="text-xs text-slate-800">${cls.title}</strong>
+              <div class="text-[10px] text-slate-400 mt-0.5">${cls.schedule} | Instructor: ${cls.instructor}</div>
+            </div>
+            <button class="text-red-500 hover:text-red-700 text-[10px] font-bold" onclick="dropClass('${cls.code}')">Drop</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 4. Joined Clubs list
+    const clubContainer = document.getElementById('dash-clubs-list');
+    document.getElementById('badge-club-count').textContent = `${state.joinedClubs.length} Clubs`;
+
+    if (state.joinedClubs.length === 0) {
+      clubContainer.innerHTML = `
+        <div class="text-center py-6 text-slate-400 text-xs font-semibold bg-slate-50 rounded-xl border border-slate-200">
+          You haven't joined any clubs. Click "Club Browser" tab to browse.
+        </div>
+      `;
+    } else {
+      clubContainer.innerHTML = state.joinedClubs.map(name => {
+        const club = state.clubsCatalog.find(c => c.name === name);
+        if (!club) return '';
+        return `
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex justify-between items-center">
+            <div>
+              <strong class="text-xs text-slate-800">${club.name}</strong>
+              <span class="text-[10px] bg-slate-200/80 text-slate-500 px-1.5 py-0.5 rounded ml-2">${club.category}</span>
+            </div>
+            <button class="text-red-500 hover:text-red-700 text-[10px] font-bold" onclick="leaveClub('${club.name}')">Leave</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Render Sidebars & widgets
+    renderClassScheduleQuicklist();
+  }
+
+  // Dashboard Callbacks
+  window.cancelAppointment = function(id) {
+    state.appointments = state.appointments.filter(a => a.id !== id);
+    saveState();
+    renderDashboard();
+    showToast("Advisor consultation cancelled successfully.", "warning");
+  };
+
+  window.rescheduleAppointment = function(id) {
+    showToast("Redirecting to Calendar Grid. Pick an alternate time slot.", "info");
     switchTab('view-scheduler');
   };
 
-  window.cancelEventRegistration = function(evtId) {
-    state.registeredEvents = state.registeredEvents.filter(evt => evt.id !== evtId);
+  window.cancelRSVP = function(id) {
+    state.registeredEvents = state.registeredEvents.filter(e => e.id !== id);
+    // Return seat to catalog
+    const evt = state.eventsCatalog.find(e => e.id === id);
+    if (evt) evt.seatsLeft++;
     
-    // Add seats back to the catalog element
-    const catalogItem = state.eventsCatalog.find(e => e.id === evtId);
-    if (catalogItem) {
-      catalogItem.seatsLeft++;
-    }
-
-    // Decrement Admin total RSVP count
+    // Decrement registrations WAU metric
     state.metrics.rsvps--;
     
+    saveState();
     renderDashboard();
     renderEventsCatalog();
-    updateAdminMetrics();
-    showToast("Your RSVP has been removed.", "warning");
+    showToast("RSVP registration cancelled.", "warning");
   };
 
-  // ================= RENDERING: EVENTS CATALOG =================
-  dom.eventSearchBar.addEventListener('input', renderEventsCatalog);
+  // ================= VIEW: CLASS REGISTER =================
+  const classSearch = document.getElementById('class-search');
+  if (classSearch) {
+    classSearch.addEventListener('input', renderClasses);
+  }
 
-  dom.filterTags.forEach(tag => {
-    tag.addEventListener('click', () => {
-      dom.filterTags.forEach(t => t.classList.remove('active'));
-      tag.classList.add('active');
-      renderEventsCatalog();
+  const classFilterBtns = document.querySelectorAll('.class-filter-btn');
+  classFilterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      classFilterBtns.forEach(b => b.classList.remove('bg-navy-900', 'text-white', 'active'));
+      classFilterBtns.forEach(b => b.classList.add('bg-slate-100', 'text-slate-600'));
+      
+      btn.classList.add('bg-navy-900', 'text-white', 'active');
+      btn.classList.remove('bg-slate-100', 'text-slate-600');
+      
+      renderClasses();
     });
   });
 
-  function renderEventsCatalog() {
-    const query = dom.eventSearchBar.value.toLowerCase();
-    const activeCategory = document.querySelector('.filter-tag.active').getAttribute('data-category');
-    
-    // Filter logic
-    const filtered = state.eventsCatalog.filter(evt => {
-      const matchesQuery = evt.title.toLowerCase().includes(query) || 
-                           evt.location.toLowerCase().includes(query) ||
-                           evt.speaker.toLowerCase().includes(query);
-      
-      const matchesCategory = activeCategory === 'all' || evt.category === activeCategory;
-      
-      return matchesQuery && matchesCategory;
+  function renderClasses() {
+    const searchVal = classSearch ? classSearch.value.toLowerCase() : '';
+    const activeBtn = document.querySelector('.class-filter-btn.active');
+    const deptFilter = activeBtn ? activeBtn.getAttribute('data-dept') : 'all';
+
+    const container = document.getElementById('classes-catalog-grid');
+    if (!container) return;
+
+    const filtered = state.classesCatalog.filter(c => {
+      const matchSearch = c.code.toLowerCase().includes(searchVal) || 
+                          c.title.toLowerCase().includes(searchVal) ||
+                          c.instructor.toLowerCase().includes(searchVal);
+      const matchDept = deptFilter === 'all' || c.department === deptFilter;
+      return matchSearch && matchDept;
     });
 
     if (filtered.length === 0) {
-      dom.eventsCatalogGrid.innerHTML = `
-        <div class="card empty-state" style="grid-column: 1 / -1;">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
-          <h3>No events match your criteria</h3>
-          <p>Try refining your search keyword or selecting a different category filter.</p>
+      container.innerHTML = `
+        <div class="col-span-full bg-white border border-slate-200 rounded-xl p-8 text-center text-slate-400 text-sm">
+          No courses match search criteria.
         </div>
       `;
       return;
     }
 
-    dom.eventsCatalogGrid.innerHTML = filtered.map(evt => {
-      const isRegistered = state.registeredEvents.some(re => re.id === evt.id);
-      const isSoldOut = evt.seatsLeft === 0;
-      
-      let buttonHtml = `<button class="btn btn-primary btn-block" onclick="registerForEvent(${evt.id})">One-click RSVP</button>`;
-      if (isRegistered) {
-        buttonHtml = `<button class="btn btn-outline btn-block" onclick="cancelEventRegistration(${evt.id})">✓ RSVP'd (Cancel)</button>`;
-      } else if (isSoldOut) {
-        buttonHtml = `<button class="btn btn-outline btn-block disabled" disabled style="opacity: 0.5; cursor: not-allowed;">Booked Out</button>`;
-      }
-
-      const seatsClass = evt.seatsLeft <= 5 ? 'seats-badge low' : 'seats-badge';
-      const seatsText = isSoldOut ? 'Sold Out' : `${evt.seatsLeft} / ${evt.maxSeats} seats left`;
+    container.innerHTML = filtered.map(cls => {
+      const isEnrolled = state.enrolledClasses.includes(cls.code);
+      const btnText = isEnrolled ? "✓ Enrolled" : "Register Class";
+      const btnClass = isEnrolled 
+        ? "bg-slate-200 hover:bg-slate-300 text-slate-700" 
+        : "bg-navy-900 hover:bg-navy-800 text-white";
 
       return `
-        <div class="card event-card ${evt.category} animate-scale-up">
+        <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col justify-between hover:shadow-md transition">
           <div>
-            <div class="event-top-info">
-              <span class="event-category-badge">${evt.category}</span>
-              <span class="${seatsClass}">${seatsText}</span>
+            <div class="flex justify-between items-start mb-3">
+              <span class="bg-blue-50 text-navy-900 text-xs font-bold font-mono px-2 py-0.5 rounded">${cls.code}</span>
+              <span class="text-slate-400 text-xs font-semibold">${cls.credits} Credits</span>
             </div>
-            <h3 class="event-title">${evt.title}</h3>
-            
-            <div class="event-details-block">
-              <div class="event-detail-row">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                  <circle cx="12" cy="12" r="10" />
-                  <polyline points="12 6 12 12 16 14" />
-                </svg>
-                <span>${evt.time}</span>
-              </div>
-              <div class="event-detail-row">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                  <line x1="16" y1="2" x2="16" y2="6" />
-                  <line x1="8" y1="2" x2="8" y2="6" />
-                  <line x1="3" y1="10" x2="21" y2="10" />
-                </svg>
-                <span>${evt.date}</span>
-              </div>
-              <div class="event-detail-row">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                  <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z" />
-                  <circle cx="12" cy="10" r="3" />
-                </svg>
-                <span>${evt.location}</span>
-              </div>
-              <div class="event-detail-row">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
-                <span>Speaker: ${evt.speaker}</span>
-              </div>
+            <h3 class="font-extrabold text-slate-800 text-sm mb-1">${cls.title}</h3>
+            <p class="text-xs text-slate-400 mb-4">Instructor: ${cls.instructor}</p>
+            <div class="border-t border-slate-100 pt-3 space-y-1.5 text-xs text-slate-500 mb-4">
+              <div class="flex items-center gap-1.5">📅 ${cls.schedule}</div>
+              <div class="flex items-center gap-1.5">🪑 ${cls.seatsLeft} / ${cls.maxSeats} Seats remaining</div>
             </div>
           </div>
-          
+          <button class="w-full py-2 rounded-lg font-bold text-xs transition duration-150 ${btnClass}" onclick="toggleEnroll('${cls.code}')">
+            ${btnText}
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    renderClassScheduleQuicklist();
+  }
+
+  function renderClassScheduleQuicklist() {
+    const list = document.getElementById('classes-schedule-quicklist');
+    const indicator = document.getElementById('quick-class-indicator');
+    
+    if (!list) return;
+
+    indicator.textContent = `${state.enrolledClasses.length} Enrolled`;
+
+    if (state.enrolledClasses.length === 0) {
+      list.innerHTML = `<p class="text-blue-200/70 text-center py-4">No enrolled courses.</p>`;
+      return;
+    }
+
+    list.innerHTML = state.enrolledClasses.map(code => {
+      const cls = state.classesCatalog.find(c => c.code === code);
+      if (!cls) return '';
+      return `
+        <div class="bg-navy-800 border border-navy-700/50 rounded-lg p-2.5">
+          <div class="font-bold font-mono text-[10px] text-yellow-300">${cls.code}</div>
+          <div class="font-semibold text-white truncate text-[11px] mt-0.5">${cls.title}</div>
+          <div class="text-[10px] text-blue-200/70 mt-1">📅 ${cls.schedule}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  window.toggleEnroll = function(code) {
+    const cls = state.classesCatalog.find(c => c.code === code);
+    if (!cls) return;
+
+    if (state.enrolledClasses.includes(code)) {
+      // Drop Class
+      dropClass(code);
+    } else {
+      // Enroll
+      if (cls.seatsLeft === 0) {
+        showToast("Cannot enroll. This course is fully booked.", "warning");
+        return;
+      }
+      state.enrolledClasses.push(code);
+      cls.seatsLeft--;
+      saveState();
+      renderClasses();
+      renderDashboard();
+      showToast(`Enrolled in ${cls.code} successfully!`, "success");
+    }
+  };
+
+  window.dropClass = function(code) {
+    state.enrolledClasses = state.enrolledClasses.filter(c => c !== code);
+    const cls = state.classesCatalog.find(c => c.code === code);
+    if (cls) cls.seatsLeft++;
+    saveState();
+    renderClasses();
+    renderDashboard();
+    showToast(`Dropped class: ${code}.`, "warning");
+  };
+
+  // ================= VIEW: CLUB BROWSER =================
+  function renderClubs() {
+    const container = document.getElementById('clubs-catalog-grid');
+    if (!container) return;
+
+    container.innerHTML = state.clubsCatalog.map(club => {
+      const isJoined = state.joinedClubs.includes(club.name);
+      const btnText = isJoined ? "Joined (Leave)" : "Join Club";
+      const btnClass = isJoined 
+        ? "bg-slate-200 hover:bg-slate-300 text-slate-700" 
+        : "bg-navy-900 hover:bg-navy-800 text-white";
+
+      return `
+        <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col justify-between hover:shadow-md transition">
           <div>
-            ${buttonHtml}
+            <div class="flex justify-between items-center mb-3">
+              <span class="bg-purple-50 text-purple-700 text-xs font-bold px-2 py-0.5 rounded-full">${club.category}</span>
+              <span class="text-xs font-semibold text-slate-400">${club.members} Members</span>
+            </div>
+            <h3 class="font-extrabold text-slate-800 text-sm mb-2">${club.name}</h3>
+            <p class="text-xs text-slate-500 leading-relaxed mb-4">${club.description}</p>
+          </div>
+          <button class="w-full py-2 rounded-lg font-bold text-xs transition duration-150 ${btnClass}" onclick="toggleClub('${club.name}')">
+            ${btnText}
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  window.toggleClub = function(name) {
+    if (state.joinedClubs.includes(name)) {
+      leaveClub(name);
+    } else {
+      state.joinedClubs.push(name);
+      // Increment members
+      const club = state.clubsCatalog.find(c => c.name === name);
+      if (club) club.members++;
+      saveState();
+      renderClubs();
+      renderDashboard();
+      showToast(`Joined student club: ${name}!`, "success");
+    }
+  };
+
+  window.leaveClub = function(name) {
+    state.joinedClubs = state.joinedClubs.filter(c => c !== name);
+    const club = state.clubsCatalog.find(c => c.name === name);
+    if (club) club.members--;
+    saveState();
+    renderClubs();
+    renderDashboard();
+    showToast(`Left student club: ${name}.`, "warning");
+  };
+
+  // ================= VIEW: EVENT DIRECTORY =================
+  const eventSearch = document.getElementById('event-search-bar');
+  if (eventSearch) {
+    eventSearch.addEventListener('input', renderEventsCatalog);
+  }
+
+  const eventFilterTags = document.querySelectorAll('.event-filter-tag');
+  eventFilterTags.forEach(tag => {
+    tag.addEventListener('click', () => {
+      eventFilterTags.forEach(t => t.classList.remove('bg-navy-900', 'text-white', 'active'));
+      eventFilterTags.forEach(t => t.classList.add('bg-slate-100', 'text-slate-600'));
+      
+      tag.classList.add('bg-navy-900', 'text-white', 'active');
+      tag.classList.remove('bg-slate-100', 'text-slate-600');
+      
+      renderEventsCatalog();
+    });
+  });
+
+  function renderEventsCatalog() {
+    const searchVal = eventSearch ? eventSearch.value.toLowerCase() : '';
+    const activeTag = document.querySelector('.event-filter-tag.active');
+    const categoryFilter = activeTag ? activeTag.getAttribute('data-category') : 'all';
+
+    const container = document.getElementById('events-catalog-grid');
+    if (!container) return;
+
+    const filtered = state.eventsCatalog.filter(e => {
+      const matchSearch = e.title.toLowerCase().includes(searchVal) || 
+                          e.location.toLowerCase().includes(searchVal) ||
+                          e.speaker.toLowerCase().includes(searchVal);
+      const matchCategory = categoryFilter === 'all' || e.category === categoryFilter;
+      return matchSearch && matchCategory;
+    });
+
+    if (filtered.length === 0) {
+      container.innerHTML = `
+        <div class="col-span-full bg-white border border-slate-200 rounded-xl p-8 text-center text-slate-400 text-sm">
+          No events match the keyword filters.
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = filtered.map(evt => {
+      const isRegistered = state.registeredEvents.some(re => re.id === evt.id);
+      const isSoldOut = evt.seatsLeft === 0;
+
+      let btnHtml = `<button class="w-full py-2 bg-navy-900 hover:bg-navy-800 text-white font-bold rounded-lg text-xs transition duration-150" onclick="registerEvent(${evt.id})">One-click RSVP</button>`;
+      if (isRegistered) {
+        btnHtml = `<button class="w-full py-2 bg-slate-100 border border-slate-300 hover:bg-slate-200 text-slate-600 font-bold rounded-lg text-xs transition duration-150" onclick="cancelRSVP(${evt.id})">✓ RSVP'd (Cancel)</button>`;
+      } else if (isSoldOut) {
+        btnHtml = `<button class="w-full py-2 bg-slate-100 text-slate-350 font-semibold rounded-lg text-xs cursor-not-allowed border border-slate-200" disabled>Fully Booked</button>`;
+      }
+
+      const categoryBg = evt.category === 'Academic' ? 'bg-blue-50 text-blue-700' 
+                       : evt.category === 'Social' ? 'bg-purple-50 text-purple-700'
+                       : evt.category === 'Career' ? 'bg-emerald-50 text-emerald-700'
+                       : 'bg-amber-50 text-amber-700';
+
+      return `
+        <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col justify-between hover:shadow-md transition">
+          <div>
+            <div class="flex justify-between items-center mb-3">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${categoryBg}">${evt.category}</span>
+              <span class="text-slate-500 text-[10px] font-semibold">${evt.seatsLeft} / ${evt.maxSeats} seats left</span>
+            </div>
+            <h3 class="font-extrabold text-slate-800 text-sm mb-3">${evt.title}</h3>
+            
+            <div class="space-y-1.5 text-xs text-slate-500 mb-4 border-t border-slate-100 pt-3">
+              <div>🕒 ${evt.time}</div>
+              <div>📅 ${evt.date}</div>
+              <div>📍 ${evt.location}</div>
+              <div>🗣️ Speaker: ${evt.speaker}</div>
+            </div>
+          </div>
+          <div>
+            ${btnHtml}
           </div>
         </div>
       `;
     }).join('');
   }
 
-  window.registerForEvent = function(evtId) {
-    const evt = state.eventsCatalog.find(e => e.id === evtId);
+  window.registerEvent = function(id) {
+    const evt = state.eventsCatalog.find(e => e.id === id);
     if (!evt || evt.seatsLeft === 0) return;
 
-    // Check if already registered
-    if (state.registeredEvents.some(re => re.id === evtId)) return;
-
-    // Add to registered
     state.registeredEvents.push({
       id: evt.id,
       title: evt.title,
@@ -643,62 +806,68 @@ document.addEventListener('DOMContentLoaded', () => {
       category: evt.category
     });
 
-    // Decrement seats
     evt.seatsLeft--;
-
-    // Increment Admin total RSVP count
+    
+    // Increment admin RSVP registrations WAU
     state.metrics.rsvps++;
-
+    
+    saveState();
     renderDashboard();
     renderEventsCatalog();
-    updateAdminMetrics();
-    showToast(`Successfully RSVP'd for: ${evt.title}!`, "success");
+    showToast(`RSVP confirmed for: ${evt.title}!`, "success");
   };
 
-  // ================= APPOINTMENT SCHEDULER LOGIC =================
-  // Listen for Category switches
-  dom.schedulerCategoryRadio.forEach(radio => {
-    radio.addEventListener('change', (e) => {
-      // Toggle CSS visual state in selector radio list
-      document.querySelectorAll('.radio-card').forEach(card => card.classList.remove('active'));
-      e.target.closest('.radio-card').classList.add('active');
+  // ================= VIEW: APPOINTMENT SCHEDULER =================
+  const radioCards = document.querySelectorAll('.selection-radio-card');
+  radioCards.forEach(card => {
+    card.addEventListener('click', () => {
+      radioCards.forEach(c => c.classList.remove('active', 'border-navy-900', 'bg-blue-50/40'));
+      card.classList.add('active', 'border-navy-900', 'bg-blue-50/40');
+    });
+  });
 
-      const category = e.target.value;
-      initAdvisorPicker(category);
+  const deptRadios = document.getElementsByName('scheduler-category');
+  deptRadios.forEach(radio => {
+    radio.addEventListener('change', (e) => {
+      initAdvisorPicker(e.target.value);
     });
   });
 
   function initScheduler() {
-    // Set default category to advising
     initAdvisorPicker('advising');
   }
 
   function initAdvisorPicker(category) {
     const list = state.advisors[category] || [];
-    dom.calendarViewTitle.textContent = `Schedule Grid: ${category === 'advising' ? 'Academic Advising' : category === 'career' ? 'Career Services' : 'IT Help Desk'}`;
+    const container = document.getElementById('advisor-picker-list');
     
-    dom.advisorPickerList.innerHTML = list.map((adv, idx) => `
-      <div class="advisor-picker-item ${idx === 0 ? 'active' : ''}" data-advisor-id="${adv.id}" onclick="selectAdvisor('${category}', '${adv.id}')">
-        <div class="advisor-avatar">${adv.name.split(' ').map(n => n[0]).join('')}</div>
-        <div class="menu-info">
-          <span class="advisor-name">${adv.name}</span>
-          <span class="text-xs text-slate-500">${adv.role}</span>
+    document.getElementById('calendar-view-title').textContent = `Schedule Grid: ${
+      category === 'advising' ? 'Academic Advising' : category === 'career' ? 'Career Services' : 'IT Help Desk'
+    }`;
+
+    if (!container) return;
+
+    container.innerHTML = list.map((adv, idx) => `
+      <div class="advisor-item flex items-center gap-3 p-2.5 rounded-lg border border-transparent hover:bg-slate-50 cursor-pointer transition duration-150 ${idx === 0 ? 'bg-slate-100/80 border-slate-200 active' : ''}" data-advisor-id="${adv.id}" onclick="selectAdvisor('${category}', '${adv.id}')">
+        <div class="w-8 h-8 rounded-full bg-slate-200 text-slate-700 font-extrabold text-xs flex items-center justify-center">${adv.name.split(' ').map(n => n[0]).join('')}</div>
+        <div class="flex flex-col">
+          <strong class="text-xs text-slate-800 font-bold">${adv.name}</strong>
+          <span class="text-[9px] text-slate-450">${adv.role}</span>
         </div>
       </div>
     `).join('');
 
-    // Load schedule for first advisor by default
     if (list.length > 0) {
       renderCalendarSlots(category, list[0].id);
     }
   }
 
   window.selectAdvisor = function(category, advisorId) {
-    document.querySelectorAll('.advisor-picker-item').forEach(item => {
+    document.querySelectorAll('.advisor-item').forEach(item => {
       if (item.getAttribute('data-advisor-id') === advisorId) {
-        item.classList.add('active');
+        item.classList.add('bg-slate-100/80', 'border-slate-200', 'active');
       } else {
-        item.classList.remove('active');
+        item.classList.remove('bg-slate-100/80', 'border-slate-200', 'active');
       }
     });
 
@@ -706,13 +875,11 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   function renderCalendarSlots(category, advisorId) {
-    const dateVal = dom.calendarDate.value;
-    const advisor = state.advisors[category].find(a => a.id === advisorId);
-    if (!advisor) return;
+    const dateVal = document.getElementById('calendar-date').value;
+    const slotsGrid = document.getElementById('calendar-slots-container');
+    if (!slotsGrid) return;
 
-    // We generate time slots: 9 AM to 4 PM
-    // Seed them deterministically so they look realistic but responsive to changes
-    const timeSlots = [
+    const slots = [
       { time: "09:00 AM", status: "available" },
       { time: "10:00 AM", status: "booked" },
       { time: "11:00 AM", status: "available" },
@@ -722,263 +889,651 @@ document.addEventListener('DOMContentLoaded', () => {
       { time: "04:00 PM", status: "available" }
     ];
 
-    dom.calendarSlotsContainer.innerHTML = timeSlots.map(slot => {
-      let statusText = "Available";
-      let btnClass = "";
+    slotsGrid.innerHTML = slots.map(slot => {
+      let label = "Available";
+      let btnClass = "bg-white hover:bg-blue-50 border-slate-200 text-slate-700 hover:border-navy-900";
       let attr = "";
 
       if (slot.status === "booked") {
-        statusText = "Booked Out";
-        btnClass = "booked";
+        label = "Booked Out";
+        btnClass = "bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed";
         attr = "disabled";
       } else if (slot.status === "disabled") {
-        statusText = "Unavailable";
-        btnClass = "disabled";
+        label = "Unavailable";
+        btnClass = "bg-slate-100 border-slate-200 text-slate-350 cursor-not-allowed";
         attr = "disabled";
       }
 
       return `
-        <button class="slot-button ${btnClass}" ${attr} onclick="openBookingConfirmation('${category}', '${advisorId}', '${slot.time}', '${dateVal}')">
-          <span class="slot-time">${slot.time}</span>
-          <span class="slot-status">${statusText}</span>
+        <button class="border p-3 rounded-xl flex flex-col items-center gap-1 transition ${btnClass}" ${attr} onclick="triggerBooking('${category}', '${advisorId}', '${slot.time}', '${dateVal}')">
+          <strong class="text-xs font-bold block">${slot.time}</strong>
+          <span class="text-[9px] font-semibold text-emerald-500 uppercase tracking-wider block status-txt">${label}</span>
         </button>
       `;
     }).join('');
   }
 
-  dom.calendarDate.addEventListener('change', () => {
+  document.getElementById('calendar-date').addEventListener('change', () => {
     const category = document.querySelector('input[name="scheduler-category"]:checked').value;
-    const activeAdv = document.querySelector('.advisor-picker-item.active');
-    if (activeAdv) {
-      const advId = activeAdv.getAttribute('data-advisor-id');
-      renderCalendarSlots(category, advId);
-    }
+    const activeAdv = document.querySelector('.advisor-item.active').getAttribute('data-advisor-id');
+    renderCalendarSlots(category, activeAdv);
   });
 
-  // Open confirmation modal
-  window.openBookingConfirmation = function(category, advisorId, time, date) {
+  window.triggerBooking = function(category, advisorId, time, date) {
     const advisor = state.advisors[category].find(a => a.id === advisorId);
     if (!advisor) return;
 
-    state.tempBooking = {
-      category: category,
-      advisorId: advisorId,
-      advisorName: advisor.name,
-      role: advisor.role,
-      time: time,
-      date: date
-    };
+    state.tempBooking = { category, advisorId, advisorName: advisor.name, role: advisor.role, time, date };
 
-    dom.bookingModalDetails.innerHTML = `
-      <div style="display:flex; flex-direction:column; gap:1rem;">
-        <div style="background-color:var(--navy-light); padding:1rem; border-radius:var(--radius-md); border-left:4px solid var(--navy-primary);">
-          <strong>Consultant:</strong> ${advisor.name} (${advisor.role})
+    const modal = document.getElementById('booking-modal');
+    const details = document.getElementById('booking-modal-details');
+
+    details.innerHTML = `
+      <div class="space-y-4">
+        <div class="bg-blue-50 text-navy-900 border-l-4 border-navy-900 p-4 rounded-lg text-xs leading-normal">
+          <strong>Advisor:</strong> ${advisor.name} (${advisor.role})
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+        <div class="grid grid-cols-2 gap-4 text-xs text-slate-700">
           <div><strong>Date:</strong> ${date}</div>
-          <div><strong>Time Slot:</strong> ${time}</div>
+          <div><strong>Timeslot:</strong> ${time}</div>
         </div>
-        <div><strong>Type:</strong> ${category === 'advising' ? 'Academic Advising Review' : category === 'career' ? 'Career Guidance & Prep' : 'IT System Troubleshooting'}</div>
-        <p style="font-size:0.75rem; color:var(--slate-500); line-height:1.4;">🔒 <strong>Privacy Assurance:</strong> Student advisor records are protected under FERPA data guidance rules. This booking details will not be indexed or shared with third parties.</p>
+        <div class="text-xs text-slate-650">
+          <strong>Type:</strong> ${
+            category === 'advising' ? 'Academic Program Review' : category === 'career' ? 'Internship Mock Interview' : 'IT Service Configuration'
+          }
+        </div>
+        <p class="text-[10px] text-slate-450 leading-normal">🔒 Student records database transactions comply with U.S. Family Educational Rights and Privacy Act (FERPA) regulations.</p>
       </div>
     `;
 
-    dom.bookingModal.classList.add('open');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
   };
 
-  dom.closeBookingModalBtn.addEventListener('click', () => {
-    dom.bookingModal.classList.remove('open');
+  // Close modals
+  const hideBookingModal = () => {
+    document.getElementById('booking-modal').classList.add('hidden');
+    document.getElementById('booking-modal').classList.remove('flex');
     state.tempBooking = null;
-  });
+  };
 
-  dom.cancelBookingBtn.addEventListener('click', () => {
-    dom.bookingModal.classList.remove('open');
-    state.tempBooking = null;
-  });
+  document.getElementById('close-booking-modal-btn').addEventListener('click', hideBookingModal);
+  document.getElementById('cancel-booking-btn').addEventListener('click', hideBookingModal);
 
-  dom.confirmBookingBtn.addEventListener('click', () => {
+  document.getElementById('confirm-booking-btn').addEventListener('click', () => {
     if (!state.tempBooking) return;
     const b = state.tempBooking;
 
-    // Create a new appointment
-    const newId = Date.now();
-    let location = "Advising Center Suite A";
-    if (b.category === 'career') location = "Career Hub Lounge";
-    if (b.category === 'it') location = "Campus Library Tech Desk";
+    let loc = "Advising Building Suite B";
+    if (b.category === 'career') loc = "Career Services Hub";
+    if (b.category === 'it') loc = "University Tech Support Room 204";
 
     state.appointments.push({
-      id: newId,
+      id: Date.now(),
       advisor: b.advisorName,
       role: b.role,
       date: b.date,
       time: b.time,
-      location: location
+      location: loc
     });
 
-    // Update WAU metric for activity
-    state.metrics.wau++;
-
-    dom.bookingModal.classList.remove('open');
-    state.tempBooking = null;
+    // Update active student KPI
+    state.metrics.activeStudents++;
     
+    saveState();
+    hideBookingModal();
     renderDashboard();
-    updateAdminMetrics();
-
-    // Trigger re-render of scheduler slots to show booked status
+    
+    // Refresh slots
     const category = document.querySelector('input[name="scheduler-category"]:checked').value;
-    const activeAdv = document.querySelector('.advisor-picker-item.active').getAttribute('data-advisor-id');
+    const activeAdv = document.querySelector('.advisor-item.active').getAttribute('data-advisor-id');
     renderCalendarSlots(category, activeAdv);
 
-    showToast(`Appointment scheduled with ${b.advisorName}!`, "success");
+    showToast(`Advisor session scheduled successfully.`, "success");
     
-    // Jump user to Dashboard to see their booked slot
     setTimeout(() => {
       switchTab('view-dashboard');
-    }, 500);
+    }, 400);
   });
+
+  // ================= DYNAMIC ADMIN DASHBOARD POPULATION =================
+  function renderAdminDashboardInContainer(containerId, pKey) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    if (pKey === 'susan' || pKey === 'david') {
+      // CFO / VP Sponsor Executive Dashboard
+      container.innerHTML = `
+        <div class="space-y-6">
+          <div>
+            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Steering Committee Executive Dashboard</h1>
+            <p class="text-sm text-slate-500 mt-1">Real-time status updates for BlueSky Trustees. Manage deliverables and parse metrics.</p>
+          </div>
+
+          <!-- KPI STAT CARDS -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+              <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block">Active Students</span>
+              <strong class="text-3xl font-extrabold text-slate-900 block mt-1.5">${state.metrics.activeStudents.toLocaleString()}</strong>
+              <span class="text-[10px] text-emerald-500 block mt-1.5">🟢 Online Activity Peak</span>
+            </div>
+            
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+              <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block">Attendance Rate</span>
+              <strong class="text-3xl font-extrabold text-slate-900 block mt-1.5">${state.metrics.attendanceRate}%</strong>
+              <span class="text-[10px] text-blue-500 block mt-1.5">📊 Weekly Active Registers</span>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+              <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block">Appointment Utilization</span>
+              <strong class="text-3xl font-extrabold text-slate-900 block mt-1.5">${state.metrics.utilizationRate}%</strong>
+              <span class="text-[10px] text-indigo-500 block mt-1.5">🎓 Academic Consultation Ratio</span>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm border-emerald-500">
+              <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block">System Uptime SLA</span>
+              <strong class="text-3xl font-extrabold text-emerald-600 block mt-1.5">${state.metrics.slaUptime}%</strong>
+              <span class="text-[10px] text-emerald-500 block mt-1.5">🛡️ 100% FERPA Compliant</span>
+            </div>
+          </div>
+
+          <!-- Timeline & Burndown Charts Grid -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            <!-- Sprint burndown visualizer -->
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+              <div class="flex justify-between items-center pb-3 border-b border-slate-100 mb-4">
+                <h3 class="font-extrabold text-slate-800">Sprint Progress Burndown</h3>
+                <span class="text-xs font-semibold text-slate-450">Tasks Remaining vs Sprints</span>
+              </div>
+              
+              <!-- Burndown Chart Render -->
+              <div class="flex justify-between items-end h-48 border-b border-l border-slate-200/80 px-4 pb-1 pt-4 gap-6 burndown-chart-target">
+                <!-- Dynamically generated bars inside JavaScript -->
+              </div>
+              <div class="flex justify-between px-4 mt-2 text-[10px] font-bold text-slate-400">
+                <span>Sprint 1</span>
+                <span>Sprint 2</span>
+                <span>Sprint 3</span>
+                <span>Sprint 4 (Due 8/15)</span>
+              </div>
+            </div>
+
+            <!-- Release Timeline list -->
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+              <div class="pb-3 border-b border-slate-100 mb-4">
+                <h3 class="font-extrabold text-slate-855 text-sm">Board Release Timeline</h3>
+              </div>
+              
+              <div class="space-y-3.5">
+                <div class="flex justify-between items-center text-xs">
+                  <div>
+                    <strong class="font-bold text-slate-800 block">Sprint 1: System Baseline & Design</strong>
+                    <span class="text-slate-450 block text-[10px] mt-0.5">Core grid style guide & template configurations</span>
+                  </div>
+                  <span class="bg-slate-150 text-slate-600 font-bold px-2 py-0.5 rounded text-[10px] uppercase">Past</span>
+                </div>
+                <div class="flex justify-between items-center text-xs">
+                  <div>
+                    <strong class="font-bold text-slate-800 block">Sprint 2: Unified Login & Calendars</strong>
+                    <span class="text-slate-450 block text-[10px] mt-0.5">Advisor slots & Event Register databases</span>
+                  </div>
+                  <span class="bg-slate-150 text-slate-600 font-bold px-2 py-0.5 rounded text-[10px] uppercase">Past</span>
+                </div>
+                <div class="flex justify-between items-center text-xs">
+                  <div>
+                    <strong class="font-bold text-navy-900 block">Sprint 3: AI chatbot & Dynamic KPI</strong>
+                    <span class="text-slate-450 block text-[10px] mt-0.5">Expanded prompt engine & CFO reporting metrics</span>
+                  </div>
+                  <span class="bg-blue-100 text-blue-700 font-bold px-2 py-0.5 rounded text-[10px] uppercase">Current</span>
+                </div>
+                <div class="flex justify-between items-center text-xs">
+                  <div>
+                    <strong class="font-bold text-slate-850 block">Sprint 4: Acceptance Audit & Trustees Launch</strong>
+                    <span class="text-slate-450 block text-[10px] mt-0.5">FERPA certification audit & Board demo</span>
+                  </div>
+                  <span class="bg-amber-50 text-amber-600 font-bold px-2 py-0.5 rounded text-[10px] uppercase">Future</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- CSV Uploader Panel -->
+          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+            <h3 class="font-extrabold text-slate-850 text-sm mb-2">Upload Metrics CSV</h3>
+            <p class="text-xs text-slate-400 mb-4">Select a spreadsheet file matching <code>dashboard_metrics_template.csv</code> or custom burndown rows to load new KPI variables.</p>
+            
+            <div class="border-2 border-dashed border-slate-200 rounded-xl p-6 text-center hover:bg-slate-50 transition duration-150 relative">
+              <label class="cursor-pointer block">
+                <span class="text-navy-900 font-bold text-xs hover:underline block mb-1">Select CSV file</span>
+                <span class="text-[10px] text-slate-400 block">Supports comma-separated student and sprint metrics</span>
+              </label>
+              <input type="file" class="csv-upload-input absolute inset-0 opacity-0 cursor-pointer w-full h-full">
+            </div>
+            
+            <!-- Quick Link to demo mock templates -->
+            <div class="flex gap-2 mt-4 text-[10px]">
+              <span class="text-slate-400 font-bold">Inject Mock CSVs:</span>
+              <button class="text-navy-900 hover:underline font-semibold" onclick="injectMockCSV('students', '${containerId}')">Load Student Activity CSV</button>
+              <span class="text-slate-200">|</span>
+              <button class="text-navy-900 hover:underline font-semibold" onclick="injectMockCSV('burndown', '${containerId}')">Load Sprint Burndown CSV</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Render chart
+      renderBurndownChartInContainer(container);
+
+      // Hook up CSV parser listener
+      const csvInput = container.querySelector('.csv-upload-input');
+      if (csvInput) {
+        csvInput.addEventListener('change', (e) => handleCSVUploadInContainer(e, containerId));
+      }
+
+    } else if (pKey === 'itsec') {
+      // IT Director / Cybersecurity Observability Dashboard
+      container.innerHTML = `
+        <div class="space-y-6">
+          <div>
+            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">IT & Security Observability Dashboard</h1>
+            <p class="text-sm text-slate-500 mt-1">Monitor real-time system performance, query metrics, and FERPA access audit logs.</p>
+          </div>
+
+          <!-- SYSTEM METRICS METERS -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3">
+              <div class="flex justify-between items-center text-xs">
+                <span class="font-bold text-slate-800">CPU Usage</span>
+                <span class="font-bold text-navy-900">${state.metrics.cpuUsage}%</span>
+              </div>
+              <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                <div class="bg-navy-900 h-2.5 rounded-full transition-all duration-500" style="width: ${state.metrics.cpuUsage}%"></div>
+              </div>
+            </div>
+            
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3">
+              <div class="flex justify-between items-center text-xs">
+                <span class="font-bold text-slate-800">Memory Load</span>
+                <span class="font-bold text-purple-600">${state.metrics.memoryUsage}%</span>
+              </div>
+              <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                <div class="bg-purple-600 h-2.5 rounded-full transition-all duration-500" style="width: ${state.metrics.memoryUsage}%"></div>
+              </div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3">
+              <div class="flex justify-between items-center text-xs">
+                <span class="font-bold text-slate-800">Active API Connections</span>
+                <span class="font-bold text-emerald-600">${state.metrics.apiConnections} / 50</span>
+              </div>
+              <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                <div class="bg-emerald-600 h-2.5 rounded-full transition-all duration-500" style="width: ${(state.metrics.apiConnections/50)*100}%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SYSTEM LOGS TABLE & FILTER PILLS -->
+          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 pb-3 border-b border-slate-150">
+              <h3 class="font-extrabold text-slate-850 text-sm">Real-time Log Stream</h3>
+              
+              <!-- Filter Pills -->
+              <div class="flex items-center gap-1.5 log-filters-wrap">
+                <button class="log-filter-btn px-2.5 py-1 bg-navy-900 text-white rounded-lg text-[10px] font-bold active" data-level="all">All Logs</button>
+                <button class="log-filter-btn px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-[10px] font-bold" data-level="INFO">INFO</button>
+                <button class="log-filter-btn px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-[10px] font-bold" data-level="WARN">WARN</button>
+                <button class="log-filter-btn px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-[10px] font-bold" data-level="ERROR">ERROR</button>
+              </div>
+            </div>
+
+            <!-- Logs List -->
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-[11px]">
+                <thead>
+                  <tr class="text-slate-450 border-b border-slate-100 font-bold">
+                    <th class="pb-2 w-32">Timestamp</th>
+                    <th class="pb-2 w-16">Level</th>
+                    <th class="pb-2">Log Message</th>
+                  </tr>
+                </thead>
+                <tbody class="system-logs-body-target font-mono">
+                  <!-- Dynamically populated in app.js -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- FERPA SECURITY AUDIT LOG TRACKER -->
+          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
+            <div class="pb-3 border-b border-slate-150">
+              <h3 class="font-extrabold text-slate-850 text-sm">FERPA Security Audit Log Tracker</h3>
+              <p class="text-[10px] text-slate-400 mt-0.5">Logging data access, changes, and compliance statuses of sandbox mock registries.</p>
+            </div>
+
+            <!-- Audit logs table -->
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="text-slate-450 border-b border-slate-100 font-semibold text-[10px] uppercase">
+                    <th class="pb-2.5">Access Timestamp</th>
+                    <th class="pb-2.5">User ID</th>
+                    <th class="pb-2.5">Action Trigger</th>
+                    <th class="pb-2.5">Target Resource</th>
+                    <th class="pb-2.5">FERPA Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${state.auditLogs.map(audit => `
+                    <tr class="hover:bg-slate-50/50">
+                      <td class="py-2.5 text-[11px] text-slate-450 font-mono">${audit.timestamp}</td>
+                      <td class="py-2.5 font-bold text-slate-700">${audit.user}</td>
+                      <td class="py-2.5 text-slate-650">${audit.action}</td>
+                      <td class="py-2.5 text-slate-650">${audit.resource}</td>
+                      <td class="py-2.5"><span class="bg-emerald-50 text-emerald-600 border border-emerald-200 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase">${audit.status}</span></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Set logs filters & render logs in this specific container
+      initLogsFiltersInContainer(container);
+      renderLogsInContainer(container);
+    }
+  }
+
+  function renderBurndownChartInContainer(container) {
+    const chart = container.querySelector('.burndown-chart-target');
+    if (!chart) return;
+
+    chart.innerHTML = state.burndownData.map(b => {
+      const heightPct = Math.min((b.remaining / 100) * 100, 100);
+      const budgetPct = Math.min((b.budget / 5000) * 100, 100);
+
+      return `
+        <div class="flex flex-col items-center h-full justify-end flex-1 max-w-[80px] gap-2">
+          <div class="w-full flex items-end justify-center gap-1.5 h-full relative">
+            <!-- Budget Bar (Light Slate-Gray) -->
+            <div class="bg-slate-200 w-4 rounded-t-sm burndown-bar relative group" style="height: ${budgetPct}%" title="Spent: $${b.budget}">
+              <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1.5 bg-slate-900 text-white text-[9px] px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 pointer-events-none transition font-mono z-10">$${b.budget}</div>
+            </div>
+            <!-- Tasks Remaining Bar (Navy Blue) -->
+            <div class="bg-navy-900 w-4 rounded-t-sm burndown-bar relative group" style="height: ${heightPct}%" title="Tasks Left: ${b.remaining}">
+              <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1.5 bg-navy-900 text-white text-[9px] px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 pointer-events-none transition font-mono z-10">${b.remaining}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function initLogsFiltersInContainer(container) {
+    const btns = container.querySelectorAll('.log-filter-btn');
+    btns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        btns.forEach(b => b.classList.remove('bg-navy-900', 'text-white', 'active'));
+        btns.forEach(b => b.classList.add('bg-slate-100', 'text-slate-600'));
+        
+        btn.classList.add('bg-navy-900', 'text-white', 'active');
+        btn.classList.remove('bg-slate-100', 'text-slate-600');
+
+        renderLogsInContainer(container);
+      });
+    });
+  }
+
+  function renderLogsInContainer(container) {
+    const tbody = container.querySelector('.system-logs-body-target');
+    if (!tbody) return;
+
+    const activeFilterBtn = container.querySelector('.log-filter-btn.active');
+    const levelFilter = activeFilterBtn ? activeFilterBtn.getAttribute('data-level') : 'all';
+    
+    const filtered = state.systemLogs.filter(log => levelFilter === 'all' || log.level === levelFilter);
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="3" class="text-center py-4 text-slate-400 italic">No logs available in buffer.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(log => {
+      let levelColor = 'text-blue-600 bg-blue-50';
+      if (log.level === 'WARN') levelColor = 'text-amber-600 bg-amber-50';
+      if (log.level === 'ERROR') levelColor = 'text-red-600 bg-red-50';
+
+      return `
+        <tr class="hover:bg-slate-50/50">
+          <td class="py-1.5 text-slate-400">${log.timestamp}</td>
+          <td class="py-1.5"><span class="font-bold px-1.5 py-0.5 rounded text-[9px] uppercase ${levelColor}">${log.level}</span></td>
+          <td class="py-1.5 text-slate-700 font-sans">${log.message}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  // ================= CSV PARSER LOGIC =================
+  function handleCSVUploadInContainer(e, containerId) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      const csvText = evt.target.result;
+      parseCSVData(csvText, containerId);
+    };
+    reader.readAsText(file);
+  }
+
+  function parseCSVData(text, containerId) {
+    try {
+      const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+      if (lines.length < 2) throw new Error("File empty or insufficient rows.");
+
+      const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+      let parsedSuccessfully = false;
+
+      if (headers.includes('metric') && headers.includes('value')) {
+        // Metric - Value CSV
+        lines.slice(1).forEach(line => {
+          const parts = line.split(',');
+          if (parts.length >= 2) {
+            const key = parts[0].trim();
+            const val = parseFloat(parts[1].trim());
+            
+            if (key.toLowerCase().includes('active students')) state.metrics.activeStudents = Math.round(val);
+            if (key.toLowerCase().includes('attendance')) state.metrics.attendanceRate = val;
+            if (key.toLowerCase().includes('utilization')) state.metrics.utilizationRate = val;
+            if (key.toLowerCase().includes('uptime')) state.metrics.slaUptime = val;
+          }
+        });
+        parsedSuccessfully = true;
+
+      } else if (headers.includes('sprint') && headers.includes('tasksremaining')) {
+        // Sprint - Tasks remaining CSV (Burndown chart template)
+        const newBurndown = [];
+        lines.slice(1).forEach(line => {
+          const parts = line.split(',');
+          if (parts.length >= 2) {
+            const sprintName = parts[0].trim();
+            const remainingVal = parseInt(parts[1].trim());
+            const budgetVal = parts[2] ? parseInt(parts[2].trim()) : 0;
+            
+            newBurndown.push({
+              sprint: sprintName,
+              remaining: remainingVal,
+              budget: budgetVal
+            });
+          }
+        });
+
+        if (newBurndown.length > 0) {
+          state.burndownData = newBurndown;
+          parsedSuccessfully = true;
+        }
+      }
+
+      if (parsedSuccessfully) {
+        saveState();
+        
+        // Re-render both dashboard fallback and metrics dispatcher (prevent blank tabs)
+        const activePersonaKey = localStorage.getItem('cc_persona') || 'emily';
+        renderAdminDashboardInContainer('admin-dashboard-fallback', activePersonaKey);
+        renderAdminDashboardInContainer('admin-view-dispatcher', activePersonaKey);
+
+        showToast("CSV Metrics uploaded & charts updated successfully!", "success");
+        
+        // Add to audit stream logs
+        state.auditLogs.unshift({
+          timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
+          user: personas[activePersonaKey].name + " (Executive)",
+          action: "Parse Metrics CSV",
+          resource: "Admin KPI Dashboards",
+          status: "Compliant"
+        });
+      } else {
+        throw new Error("Invalid columns in CSV.");
+      }
+    } catch(err) {
+      showToast(`CSV Parse Error: ${err.message}`, "warning");
+    }
+  }
+
+  // Inject Mock CSVs helper
+  window.injectMockCSV = function(type, containerId) {
+    let mockContent = "";
+    if (type === 'students') {
+      mockContent = "Metric,Value\nActive Students,1420\nAttendance Rate,97.8\nAppointment Utilization,91.2\nSystem SLA Uptime,99.99";
+    } else if (type === 'burndown') {
+      mockContent = "Sprint,TasksRemaining,SprintBudget\nSprint 1,75,1000\nSprint 2,40,2100\nSprint 3,22,3100\nSprint 4,2,4050";
+    }
+    parseCSVData(mockContent, containerId);
+  };
 
   // ================= AI CAMPUS ASSISTANT CHAT BOT =================
-  dom.aiChatTrigger.addEventListener('click', () => {
-    dom.aiChatWidget.classList.add('open');
-  });
+  const aiTrigger = document.getElementById('ai-chat-trigger');
+  const aiPanel = document.getElementById('ai-chat-panel');
+  const aiMinBtn = document.getElementById('ai-chat-minimize-btn');
+  const aiForm = document.getElementById('ai-chat-form');
+  const aiInput = document.getElementById('ai-message-input');
+  const aiHistory = document.getElementById('ai-chat-history');
+  
+  // Dashboard Ask AI Trigger link
+  const dashTrigger = document.getElementById('dashboard-chat-trigger');
 
-  dom.aiChatMinimizeBtn.addEventListener('click', () => {
-    dom.aiChatWidget.classList.remove('open');
-  });
+  if (aiTrigger && aiPanel) {
+    const showChat = () => {
+      aiPanel.classList.remove('hidden');
+      aiTrigger.classList.add('hidden');
+      aiInput.focus();
+    };
 
-  // Chat shortcuts (Ask AI card on dashboard)
-  dom.quickActionAi.addEventListener('click', () => {
-    dom.aiChatWidget.classList.add('open');
-    // auto focus input
-    dom.aiMessageInput.focus();
-  });
+    const hideChat = () => {
+      aiPanel.classList.add('hidden');
+      aiTrigger.classList.remove('hidden');
+    };
 
-  // Pill question triggers
-  dom.chatPills.forEach(pill => {
+    aiTrigger.addEventListener('click', showChat);
+    aiMinBtn.addEventListener('click', hideChat);
+    
+    if (dashTrigger) {
+      dashTrigger.addEventListener('click', showChat);
+    }
+  }
+
+  // Pill question listeners
+  document.querySelectorAll('.chat-pill').forEach(pill => {
     pill.addEventListener('click', () => {
       const question = pill.getAttribute('data-question');
-      askChatbot(question);
+      triggerBotQuestion(question);
     });
   });
 
-  dom.aiChatForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const query = dom.aiMessageInput.value.trim();
-    if (!query) return;
+  if (aiForm) {
+    aiForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const query = aiInput.value.trim();
+      if (!query) return;
 
-    dom.aiMessageInput.value = '';
-    askChatbot(query);
-  });
+      aiInput.value = '';
+      triggerBotQuestion(query);
+    });
+  }
 
-  function askChatbot(userMessage) {
-    // Append User Message to history
-    appendChatMessage(userMessage, 'user');
+  function triggerBotQuestion(userQuery) {
+    // Append user bubble
+    appendChatBubble(userQuery, 'user');
     
-    // Increment Admin Queries KPI
-    state.metrics.queries++;
-    updateAdminMetrics();
-
-    // Trigger typing response
-    const typingMsg = showBotTypingIndicator();
+    // Increment admin query KPI
+    state.metrics.aiQueries++;
+    saveState();
     
-    // Process response after simulated thinking delay
+    // Add bot typing indicator
+    const typing = showTypingIndicator();
+
     setTimeout(() => {
-      typingMsg.remove();
-      
-      const normalizedQuery = userMessage.toLowerCase();
-      let reply = "I'm sorry, I don't have instructions on that specific query yet. Try typing 'FERPA' for privacy policies or 'budget' for CFO reports.";
+      typing.remove();
 
-      // Search exact matches
-      if (chatbotBrain[normalizedQuery]) {
-        reply = chatbotBrain[normalizedQuery];
+      const queryNormalized = userQuery.toLowerCase().trim();
+      let replyText = "I'm sorry, I couldn't find a direct match for that request. Try asking about class registration, library hours, or tuition deadlines!";
+
+      // Match exact
+      if (chatbotBrain[queryNormalized]) {
+        replyText = chatbotBrain[queryNormalized];
       } else {
-        // Search keyword partial matches
-        for (let key in chatbotBrain) {
-          if (normalizedQuery.includes(key)) {
-            reply = chatbotBrain[key];
+        // Search keywords
+        for (let keyword in chatbotBrain) {
+          if (queryNormalized.includes(keyword)) {
+            replyText = chatbotBrain[keyword];
             break;
           }
         }
       }
 
-      appendChatMessage(reply, 'bot');
-    }, 700);
+      appendChatBubble(replyText, 'bot');
+    }, 600);
   }
 
-  function appendChatMessage(text, sender) {
+  function appendChatBubble(text, sender) {
     const msg = document.createElement('div');
-    msg.className = `chat-message ${sender}-message animate-fade-in`;
-    msg.innerHTML = `<p>${text}</p>`;
-    dom.aiChatHistory.appendChild(msg);
-    
-    // Auto scroll chat history to bottom
-    dom.aiChatHistory.scrollTop = dom.aiChatHistory.scrollHeight;
-  }
-
-  function showBotTypingIndicator() {
-    const msg = document.createElement('div');
-    msg.className = 'chat-message bot-message typing-indicator animate-pulse';
-    msg.innerHTML = `
-      <div style="display:flex; gap:3px;">
-        <span style="width:6px; height:6px; background-color:var(--slate-500); border-radius:50%; display:inline-block; animation: typing-dots 1s infinite 0.1s;"></span>
-        <span style="width:6px; height:6px; background-color:var(--slate-500); border-radius:50%; display:inline-block; animation: typing-dots 1s infinite 0.2s;"></span>
-        <span style="width:6px; height:6px; background-color:var(--slate-500); border-radius:50%; display:inline-block; animation: typing-dots 1s infinite 0.3s;"></span>
-      </div>
-    `;
-    dom.aiChatHistory.appendChild(msg);
-    dom.aiChatHistory.scrollTop = dom.aiChatHistory.scrollHeight;
-    return msg;
-  }
-
-  // CSS keyframe mock injection for typing dots
-  const styleSheet = document.createElement("style");
-  styleSheet.type = "text/css";
-  styleSheet.innerText = `
-    @keyframes typing-dots {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-4px); }
+    if (sender === 'user') {
+      msg.className = "bg-navy-900 text-white rounded-xl rounded-br-none px-3.5 py-2.5 text-xs max-w-[85%] ml-auto shadow-sm leading-relaxed";
+    } else {
+      msg.className = "bg-white border border-slate-200 text-slate-800 rounded-xl rounded-bl-none px-3.5 py-2.5 text-xs max-w-[85%] shadow-sm leading-relaxed";
     }
-  `;
-  document.head.appendChild(styleSheet);
-
-  // ================= ADMIN VIEW LOGIC =================
-  function updateAdminMetrics() {
-    if (dom.kpiWau) dom.kpiWau.textContent = state.metrics.wau.toLocaleString();
-    if (dom.kpiRegistrations) dom.kpiRegistrations.textContent = state.metrics.rsvps.toLocaleString();
-    if (dom.kpiQueries) dom.kpiQueries.textContent = state.metrics.queries.toLocaleString();
-    if (dom.kpiFerpa) dom.kpiFerpa.textContent = `${state.metrics.ferpa}%`;
+    msg.innerHTML = text;
+    aiHistory.appendChild(msg);
+    aiHistory.scrollTop = aiHistory.scrollHeight;
   }
 
-  dom.resetDatabaseBtn.addEventListener('click', () => {
-    // Reset state values
-    state.registeredEvents = [
-      { id: 1, title: "Fall Career Fair 2026", date: "Aug 5, 2026", location: "Student Union Hall A", category: "Career" },
-      { id: 2, title: "AI in Project Management", date: "Aug 12, 2026", location: "Science Center Room 102", category: "Academic" }
-    ];
-    state.appointments = [
-      { id: 101, advisor: "Prof. Helen Davis", role: "Academic Advisor", date: "2026-08-03", time: "2:00 PM", location: "Advising Building R12" },
-      { id: 102, advisor: "Sarah Jenkins", role: "Career Counselor", date: "2026-08-06", time: "10:00 AM", location: "Career Services Suite B" }
-    ];
-    state.eventsCatalog.forEach(e => {
-      if (e.id === 1) e.seatsLeft = 15;
-      if (e.id === 2) e.seatsLeft = 8;
-      if (e.id === 3) e.seatsLeft = 45;
-      if (e.id === 4) e.seatsLeft = 120;
-      if (e.id === 5) e.seatsLeft = 2;
-      if (e.id === 6) e.seatsLeft = 0;
+  function showTypingIndicator() {
+    const bubble = document.createElement('div');
+    bubble.className = "bg-white border border-slate-200 text-slate-400 rounded-xl rounded-bl-none px-3.5 py-2.5 text-xs max-w-[85%] shadow-sm flex gap-1 items-center";
+    bubble.innerHTML = `
+      <span class="w-1.5 h-1.5 bg-slate-400 rounded-full inline-block typing-dot"></span>
+      <span class="w-1.5 h-1.5 bg-slate-400 rounded-full inline-block typing-dot" style="animation-delay:0.2s"></span>
+      <span class="w-1.5 h-1.5 bg-slate-400 rounded-full inline-block typing-dot" style="animation-delay:0.4s"></span>
+    `;
+    aiHistory.appendChild(bubble);
+    aiHistory.scrollTop = aiHistory.scrollHeight;
+    return bubble;
+  }
+
+  // ================= LOG OUT ACTION =================
+  const logoutBtn = document.getElementById('logout-btn');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', () => {
+      // Clear SSO status
+      localStorage.setItem('cc_logged_in', 'false');
+      window.location.href = 'login.html';
     });
+  }
 
-    state.metrics = {
-      wau: 1250,
-      rsvps: 480,
-      queries: 890,
-      ferpa: 100
-    };
+  // Run initial state loading
+  loadState();
 
-    renderDashboard();
-    renderEventsCatalog();
-    initScheduler();
-    updateAdminMetrics();
-    showToast("Simulation database restored to defaults.", "warning");
-  });
 });
