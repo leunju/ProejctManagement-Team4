@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusConnect SSO Login - BlueSky Technology University</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts - Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              900: '#1E3A8A',
+              800: '#172E6F',
+              700: '#1D4ED8',
+              50: '#EFF6FF',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 font-sans min-h-screen flex items-center justify-center p-4">
+
+  <!-- Main Login Card Container -->
+  <div class="bg-white rounded-2xl shadow-xl border-t-8 border-navy-900 max-w-md w-full p-8 transition-transform duration-300 transform hover:scale-[1.01]">
+    
+    <!-- Brand Logo and Header -->
+    <div class="text-center mb-8">
+      <div class="flex items-center justify-center gap-3 mb-4">
+        <svg class="w-10 h-10 text-navy-900" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+        </svg>
+        <span class="font-extrabold text-2xl tracking-tight text-navy-900">CampusConnect</span>
+      </div>
+      <h2 class="text-xl font-bold text-slate-800">BlueSky University SSO</h2>
+      <p class="text-sm text-slate-500 mt-1">Enter your campus credentials to access the portal</p>
+    </div>
+
+    <!-- SSO Login Form -->
+    <form id="login-form" class="space-y-6">
+      <div>
+        <label for="username" class="block text-sm font-semibold text-slate-700 mb-1.5">Campus Email or ID</label>
+        <input type="text" id="username" placeholder="e.g., emily.chen@bluesky.edu" class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:border-navy-900 focus:ring-4 focus:ring-blue-100 outline-none transition duration-150 text-sm" required>
+      </div>
+
+      <div>
+        <label for="password" class="block text-sm font-semibold text-slate-700 mb-1.5">Password</label>
+        <input type="password" id="password" placeholder="••••••••" class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:border-navy-900 focus:ring-4 focus:ring-blue-100 outline-none transition duration-150 text-sm" required>
+      </div>
+
+      <!-- Quick Selector for Roles -->
+      <div>
+        <label for="persona-select" class="block text-sm font-semibold text-slate-700 mb-1.5">Simulate Role Login</label>
+        <select id="persona-select" class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:border-navy-900 focus:ring-4 focus:ring-blue-100 outline-none transition duration-150 text-sm bg-slate-50">
+          <option value="emily">Emily Chen (Student)</option>
+          <option value="susan">Dr. Susan Walker (Sponsor / VP Student Affairs)</option>
+          <option value="david">David Chen (CFO)</option>
+          <option value="itsec">K. Wong & P. Patel (IT & Security)</option>
+        </select>
+      </div>
+
+      <div class="flex items-center justify-between text-xs">
+        <label class="flex items-center gap-2 text-slate-600 cursor-pointer select-none">
+          <input type="checkbox" id="remember" class="w-4 h-4 rounded text-navy-900 focus:ring-navy-900 border-slate-300"> Keep me signed in
+        </label>
+        <button type="button" id="forgot-password-btn" class="font-semibold text-navy-900 hover:underline">Forgot Password?</button>
+      </div>
+
+      <button type="submit" class="w-full py-3 px-4 bg-navy-900 hover:bg-navy-800 text-white font-semibold rounded-lg shadow-md hover:shadow-lg transition duration-150 text-sm">
+        Log In Securely
+      </button>
+    </form>
+
+    <div class="text-center mt-6 pt-4 border-t border-slate-100">
+      <p class="text-xs text-slate-400">🔐 Demo Mode: Clicking Log In authenticates immediately using selected role.</p>
+    </div>
+  </div>
+
+  <!-- Forgot Password Modal Overlay -->
+  <div id="forgot-password-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50 transition-opacity duration-300">
+    <div class="bg-white rounded-2xl shadow-2xl border-t-8 border-navy-900 max-w-md w-full p-8 relative transform transition-transform duration-300 scale-95" id="forgot-modal-content">
+      
+      <button id="close-modal-btn" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-2xl font-bold">&times;</button>
+      
+      <!-- View 1: Email Input Form -->
+      <div id="forgot-input-view">
+        <div class="mb-6">
+          <h3 class="text-xl font-bold text-slate-800">Reset Password</h3>
+          <p class="text-xs text-slate-500 mt-1">Provide your campus registered email address, and we will transmit a secure password-reset link.</p>
+        </div>
+        <form id="forgot-form" class="space-y-4">
+          <div>
+            <label for="reset-email" class="block text-sm font-semibold text-slate-700 mb-1.5">Campus Email Address</label>
+            <input type="email" id="reset-email" placeholder="e.g., emily.chen@bluesky.edu" class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:border-navy-900 focus:ring-4 focus:ring-blue-100 outline-none transition duration-150 text-sm" required>
+          </div>
+          <button type="submit" class="w-full py-3 px-4 bg-navy-900 hover:bg-navy-800 text-white font-semibold rounded-lg shadow-md transition duration-150 text-sm">
+            Send Reset Link
+          </button>
+        </form>
+      </div>
+
+      <!-- View 2: Success Confirmation (Hidden by default) -->
+      <div id="forgot-success-view" class="hidden text-center py-4">
+        <div class="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-4 text-emerald-500">
+          <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        </div>
+        <h3 class="text-xl font-bold text-slate-800 mb-2">Reset link sent!</h3>
+        <p class="text-sm text-slate-500 mb-6">A password reset verification email has been dispatched to your address. Please verify your inbox.</p>
+        <button id="back-to-login-btn" class="w-full py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-lg shadow-sm transition duration-150 text-sm">
+          Back to Login
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Client-side Router and Auth Logic -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const loginForm = document.getElementById('login-form');
+      const forgotBtn = document.getElementById('forgot-password-btn');
+      const forgotModal = document.getElementById('forgot-password-modal');
+      const closeModalBtn = document.getElementById('close-modal-btn');
+      const forgotForm = document.getElementById('forgot-form');
+      const forgotInputView = document.getElementById('forgot-input-view');
+      const forgotSuccessView = document.getElementById('forgot-success-view');
+      const backToLoginBtn = document.getElementById('back-to-login-btn');
+      const personaSelect = document.getElementById('persona-select');
+
+      // Populate credentials hint based on dropdown selection
+      personaSelect.addEventListener('change', (e) => {
+        const usernameInput = document.getElementById('username');
+        const role = e.target.value;
+        if (role === 'emily') usernameInput.value = 'emily.chen@bluesky.edu';
+        else if (role === 'susan') usernameInput.value = 'susan.walker@bluesky.edu';
+        else if (role === 'david') usernameInput.value = 'david.chen@bluesky.edu';
+        else if (role === 'itsec') usernameInput.value = 'wong.patel@bluesky.edu';
+      });
+      // Initial value
+      document.getElementById('username').value = 'emily.chen@bluesky.edu';
+
+      // Login Form Submission
+      loginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const selectedPersona = personaSelect.value;
+        
+        // Write status and user credentials into localStorage
+        localStorage.setItem('cc_logged_in', 'true');
+        localStorage.setItem('cc_persona', selectedPersona);
+        
+        // Redirect to main index.html
+        window.location.href = 'index.html';
+      });
+
+      // Forgot Password Modal Controls
+      forgotBtn.addEventListener('click', () => {
+        forgotModal.classList.remove('hidden');
+        forgotModal.classList.add('flex');
+        forgotInputView.classList.remove('hidden');
+        forgotSuccessView.classList.add('hidden');
+      });
+
+      const hideModal = () => {
+        forgotModal.classList.add('hidden');
+        forgotModal.classList.remove('flex');
+      };
+
+      closeModalBtn.addEventListener('click', hideModal);
+      backToLoginBtn.addEventListener('click', hideModal);
+
+      // Close modal on click outside content
+      forgotModal.addEventListener('click', (e) => {
+        if (e.target === forgotModal) hideModal();
+      });
+
+      // Handle Password Reset Request
+      forgotForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const emailVal = document.getElementById('reset-email').value;
+        if (emailVal) {
+          forgotInputView.classList.add('hidden');
+          forgotSuccessView.classList.remove('hidden');
+        }
+      });
+    });
+  </script>
+</body>
+</html>
