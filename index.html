@@ -140,7 +140,7 @@
         </nav>
       </div>
 
-      <!-- Compliance & Budget Footer Metrics (Preserved Constraints) -->
+      <!-- Compliance & Budget Footer Metrics -->
       <div class="border-t border-navy-800 pt-4 space-y-2 mt-4">
         <div class="flex items-center gap-2 text-xs text-blue-200">
           <svg class="w-4 h-4 text-emerald-500 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -311,13 +311,13 @@
                   </div>
                 </div>
 
-                <!-- My Class Schedule Widget -->
+                <!-- My Class Schedule Widget (Enrolled & Waitlisted Separated) -->
                 <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
                   <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
                     <h2 class="font-bold text-slate-800">My Class Schedule</h2>
                     <span id="badge-class-count" class="bg-blue-50 text-navy-700 text-xs font-semibold px-2.5 py-0.5 rounded-full">0 Enrolled</span>
                   </div>
-                  <div class="space-y-2.5" id="dash-schedule-list">
+                  <div class="space-y-3" id="dash-schedule-list">
                     <!-- Dynamically populated in app.js -->
                   </div>
                 </div>
@@ -357,11 +357,12 @@
 
         <!-- ================= VIEW 2: CLASS REGISTER ================= -->
         <section id="view-classes" class="view-panel space-y-6 hidden">
-          <div class="flex justify-between items-start gap-4">
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
               <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Course Catalog & Registration</h1>
-              <p class="text-sm text-slate-500 mt-1">Search class schedules, credits, and professors, and enroll in open semesters.</p>
+              <p class="text-sm text-slate-500 mt-1">Search class schedules, prerequisites, credit limits, and waitlists.</p>
             </div>
+            
             <!-- Embedded My Schedule Sidebar/Widget -->
             <div class="bg-navy-900 text-white rounded-xl p-4 shadow-md max-w-xs w-full hidden md:block">
               <h3 class="font-bold text-xs uppercase tracking-wider text-blue-200 border-b border-navy-800 pb-2 mb-2 flex items-center justify-between">
@@ -370,6 +371,27 @@
               </h3>
               <div class="space-y-2 text-xs" id="classes-schedule-quicklist">
                 <!-- Mini schedule view -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Enrolled Credit Limit Status Banner (Max 18 Credits) -->
+          <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4" id="credit-status-banner">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-navy-900 text-white flex items-center justify-center text-lg font-bold flex-shrink-0">
+                💳
+              </div>
+              <div>
+                <span class="text-xs font-bold text-slate-700 block">Semester Enrolled Credits:</span>
+                <span class="text-[11px] text-slate-500">Maximum limit: 18 Credits (Advisor approval required for overloads)</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <span id="credit-limit-badge" class="bg-navy-900 text-white text-xs font-extrabold px-3 py-1.5 rounded-full font-mono shadow-sm">
+                0 / 18 Credits
+              </span>
+              <div class="w-36 bg-slate-100 rounded-full h-3 overflow-hidden hidden sm:block border border-slate-200">
+                <div id="credit-progress-bar" class="bg-navy-900 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
               </div>
             </div>
           </div>

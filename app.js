@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
     registeredEvents: [],
     appointments: [],
     enrolledClasses: [],
+    waitlistedClasses: [], // New waitlist tracking array
     joinedClubs: [],
     
     // Static catalogs
@@ -30,9 +31,11 @@ document.addEventListener('DOMContentLoaded', () => {
     classesCatalog: [
       { code: "CS101", title: "Introduction to Computer Science", credits: 3, instructor: "Prof. Alan Turing", schedule: "Mon/Wed 10:00 AM", seatsLeft: 12, maxSeats: 30, department: "CS" },
       { code: "BUS200", title: "Principles of Management", credits: 3, instructor: "Prof. David Chen", schedule: "Tue/Thu 1:00 PM", seatsLeft: 25, maxSeats: 40, department: "BUS" },
-      { code: "DATA301", title: "Introduction to Data Analytics", credits: 4, instructor: "Prof. Grace Hopper", schedule: "Wed/Fri 11:00 AM", seatsLeft: 5, maxSeats: 25, department: "DATA" },
-      { code: "CS202", title: "Data Structures & Algorithms", credits: 3, instructor: "Prof. Helen Davis", schedule: "Mon/Wed 2:00 PM", seatsLeft: 15, maxSeats: 30, department: "CS" },
-      { code: "BUS302", title: "Financial Accounting", credits: 3, instructor: "Prof. Sarah Jenkins", schedule: "Tue/Thu 9:00 AM", seatsLeft: 18, maxSeats: 35, department: "BUS" }
+      { code: "DATA301", title: "Introduction to Data Analytics", credits: 4, instructor: "Prof. Grace Hopper", schedule: "Wed/Fri 11:00 AM", seatsLeft: 0, maxSeats: 25, department: "DATA" }, // Full class for waitlist testing
+      { code: "CS202", title: "Data Structures & Algorithms", credits: 3, instructor: "Prof. Helen Davis", schedule: "Mon/Wed 10:00 AM", seatsLeft: 15, maxSeats: 30, department: "CS" }, // Schedule conflict with CS101
+      { code: "BUS302", title: "Financial Accounting", credits: 3, instructor: "Prof. Sarah Jenkins", schedule: "Tue/Thu 9:00 AM", seatsLeft: 18, maxSeats: 35, department: "BUS" },
+      { code: "CS405", title: "Advanced Software Engineering", credits: 4, instructor: "Prof. Alan Turing", schedule: "Mon/Wed 2:00 PM", seatsLeft: 10, maxSeats: 25, department: "CS" },
+      { code: "BUS450", title: "Strategic Corporate Leadership", credits: 3, instructor: "Prof. David Chen", schedule: "Fri 1:00 PM", seatsLeft: 14, maxSeats: 30, department: "BUS" }
     ],
 
     clubsCatalog: [
@@ -60,14 +63,14 @@ document.addEventListener('DOMContentLoaded', () => {
       ]
     },
 
-    // Administrative KPI Values (updates via CSV parser, matching requested defaults exactly)
+    // Administrative KPI Values (Guaranteed valid numerical metrics to prevent undefined% bug)
     metrics: {
       activeStudents: 1420,
       attendanceRate: 94.2,
       utilizationRate: 88.5,
       slaUptime: 99.9,
-      projectRoi: 142,
-      studentSat: 94.2,
+      projectRoi: 142.5,
+      studentSat: 94.8,
       cpuUsage: 24,
       memoryUsage: 48,
       apiConnections: 12,
@@ -100,7 +103,7 @@ document.addEventListener('DOMContentLoaded', () => {
       { timestamp: "2026-08-01 12:24:51", user: "Priya Patel (Security)", action: "Verify SSL Certificate", resource: "Network Firewall", status: "Compliant" }
     ],
 
-    // IT PII Audit logs for AI Security Monitor (New requirement)
+    // IT PII Audit logs for AI Security Monitor
     piiAuditLogs: [
       { timestamp: "2026-08-01 12:14:02", user: "EC-9843 (Emily)", query: "Who is my advisor?", action: "Anonymized student email and ID locally", leakBlocked: "Yes (Blocked email upload)" },
       { timestamp: "2026-08-01 12:15:33", user: "EC-9843 (Emily)", query: "Register CS101 course schedule", action: "Matched locally to course catalog", leakBlocked: "Yes (Blocked student ID)" },
@@ -119,23 +122,20 @@ document.addEventListener('DOMContentLoaded', () => {
     itsec: { username: 'wong.patel@bluesky.edu', name: 'K. Wong & P. Patel', role: 'IT & Security Officers', avatar: 'KP', alert: 'FERPA Shield: Active. All database integrations are fully simulated locally.' }
   };
 
-  // Chatbot policy & rules database (Expanded with registration and policy parameters)
+  // Chatbot policy & rules database
   const chatbotBrain = {
-    // Basic queries
     "when does class registration start?": "Fall 2026 Class Registration begins on August 10, 2026. You can register via the 'Class Register' tab!",
     "add drop deadline?": "The Add/Drop deadline for Fall 2026 is September 4, 2026.",
     "tuition due date?": "Tuition payments are due by August 17, 2026. Contact the CFO office for financial aid options.",
     "library hours?": "Main Library is open Mon-Fri 7AM-10PM, Sat-Sun 9AM-6PM.",
     "campus shuttle schedule?": "🚌 The campus shuttle runs every 15 minutes between the Main Campus, North Dorms, and Science Center from 6:00 AM to 11:30 PM daily.",
     
-    // Enrollment Rules & Credit Limits
-    "registration rules": "Fall 2026 Enrollment Rules: Students are limited to a maximum of 18 credits per semester. Prerequisite courses must be completed with a C- or better before enrolling. Advisor approval is required for credit overloads up to 21 credits.",
+    "registration rules": "Fall 2026 Enrollment Rules: Students are limited to a maximum of 18 credits per semester. Prerequisite courses must be completed with a C- or better before enrolling. Academic Advisor approval is required for credit overloads up to 21 credits.",
     "credit limit": "The maximum enrollment limit is 18 credits per semester. Overloads up to 21 credits require a signature from your Academic Advisor.",
     "max credit": "The maximum enrollment limit is 18 credits per semester. Overloads up to 21 credits require a signature from your Academic Advisor.",
     "prerequisite": "Prerequisite constraints check: All student records are checked before registration. Prerequisite courses must be completed with a grade of C- or higher to enroll.",
     "prerequisites": "Prerequisite constraints check: All student records are checked before registration. Prerequisite courses must be completed with a grade of C- or higher to enroll.",
 
-    // Academic & Policy Documents
     "refund policy": "Refund Policy: Drops completed before Sept 4, 2026 receive a 100% refund. Drops completed between Sept 5 and Sept 18 receive a 50% refund. No refunds are issued for withdrawals after September 18, 2026.",
     "refund": "Refund Policy: Drops completed before Sept 4, 2026 receive a 100% refund. Drops completed between Sept 5 and Sept 18 receive a 50% refund. No refunds are issued for withdrawals after September 18, 2026.",
     "withdrawal": "Class Withdrawal Procedures: To drop a class, select 'Drop' in the 'Class Register' tab. Drops after Sept 4 are recorded as official withdrawals, require Academic Advisor signature approval, and result in a 'W' grade on transcripts.",
@@ -144,7 +144,6 @@ document.addEventListener('DOMContentLoaded', () => {
     "last enrollment date": "The last day to register or add classes for the Fall 2026 semester is August 28, 2026 (the end of the first week of classes).",
     "last date to enroll": "The last day to register or add classes for the Fall 2026 semester is August 28, 2026 (the end of the first week of classes).",
 
-    // Context catches
     "ferpa": "🔒 FERPA Shield: CampusConnect operates entirely on mock datasets. No actual student Personally Identifiable Information (PII) is transferred over the network, ensuring 100% compliance with Priya Patel's security guidelines.",
     "budget": "💰 Budget Ledger: CFO David Chen's cost-cap of $5,000 is perfectly met. Our client-side SPA structure incurs $0 in hosting or database subscription costs. Total dev costs stand at $3,500.",
     "board": "📆 Trustees Deadline: The presentation is scheduled for August 15. The demo includes functional Student Login, Class/Event RSVP, Scheduling, and AI Chatbot simulation.",
@@ -187,7 +186,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     container.appendChild(toast);
     
-    // Slide in
     setTimeout(() => {
       toast.classList.add('show');
     }, 10);
@@ -197,7 +195,7 @@ document.addEventListener('DOMContentLoaded', () => {
       toast.addEventListener('transitionend', () => toast.remove());
     };
 
-    const timer = setTimeout(dismiss, 3500);
+    const timer = setTimeout(dismiss, 4000);
 
     toast.querySelector('button').addEventListener('click', () => {
       clearTimeout(timer);
@@ -229,7 +227,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (savedEvents) {
       state.registeredEvents = JSON.parse(savedEvents);
     } else {
-      // Seed default events
       state.registeredEvents = [
         { id: 1, title: "Fall Career Fair 2026", date: "Aug 5, 2026", location: "Student Union Hall A", category: "Career" },
         { id: 2, title: "AI in Project Management", date: "Aug 12, 2026", location: "Science Center Room 102", category: "Academic" }
@@ -249,18 +246,36 @@ document.addEventListener('DOMContentLoaded', () => {
       saveState();
     }
 
-    // 5. Load classes
+    // 5. Load classes & waitlists
     const savedClasses = localStorage.getItem('cc_enrolled_classes');
     state.enrolledClasses = savedClasses ? JSON.parse(savedClasses) : [];
+
+    const savedWaitlist = localStorage.getItem('cc_waitlisted_classes');
+    state.waitlistedClasses = savedWaitlist ? JSON.parse(savedWaitlist) : [];
 
     // 6. Load clubs
     const savedClubs = localStorage.getItem('cc_joined_clubs');
     state.joinedClubs = savedClubs ? JSON.parse(savedClubs) : [];
 
-    // 7. Load custom parsed metrics
+    // 7. Load custom parsed metrics (Prevent undefined% bug by merging with default metric keys)
     const savedMetrics = localStorage.getItem('cc_metrics');
     if (savedMetrics) {
-      state.metrics = JSON.parse(savedMetrics);
+      try {
+        state.metrics = Object.assign({
+          activeStudents: 1420,
+          attendanceRate: 94.2,
+          utilizationRate: 88.5,
+          slaUptime: 99.9,
+          projectRoi: 142.5,
+          studentSat: 94.8,
+          cpuUsage: 24,
+          memoryUsage: 48,
+          apiConnections: 12,
+          aiQueries: 890
+        }, JSON.parse(savedMetrics));
+      } catch(e) {
+        console.error("Metrics parse fallback", e);
+      }
     }
 
     const savedBurndown = localStorage.getItem('cc_burndown');
@@ -281,9 +296,50 @@ document.addEventListener('DOMContentLoaded', () => {
     localStorage.setItem('cc_registered_events', JSON.stringify(state.registeredEvents));
     localStorage.setItem('cc_appointments', JSON.stringify(state.appointments));
     localStorage.setItem('cc_enrolled_classes', JSON.stringify(state.enrolledClasses));
+    localStorage.setItem('cc_waitlisted_classes', JSON.stringify(state.waitlistedClasses));
     localStorage.setItem('cc_joined_clubs', JSON.stringify(state.joinedClubs));
     localStorage.setItem('cc_metrics', JSON.stringify(state.metrics));
     localStorage.setItem('cc_burndown', JSON.stringify(state.burndownData));
+  }
+
+  // ================= HELPER UTILITIES: CREDITS & CONFLICTS =================
+
+  // 1. Total Enrolled Credits Calculator
+  function getTotalEnrolledCredits() {
+    return state.enrolledClasses.reduce((sum, code) => {
+      const cls = state.classesCatalog.find(c => c.code === code);
+      return sum + (cls ? cls.credits : 0);
+    }, 0);
+  }
+
+  // 2. Schedule Parser & Conflict Detector
+  function parseSchedule(scheduleStr) {
+    if (!scheduleStr) return { days: [], time: '' };
+    const parts = scheduleStr.trim().split(' ');
+    if (parts.length < 2) return { days: [], time: '' };
+    const days = parts[0].split('/'); // e.g. ["Mon", "Wed"]
+    const time = parts.slice(1).join(' '); // e.g. "10:00 AM"
+    return { days, time };
+  }
+
+  function checkScheduleConflict(targetCode) {
+    const targetCourse = state.classesCatalog.find(c => c.code === targetCode);
+    if (!targetCourse) return null;
+    const targetSched = parseSchedule(targetCourse.schedule);
+
+    for (let code of state.enrolledClasses) {
+      if (code === targetCode) continue;
+      const enrolledCourse = state.classesCatalog.find(c => c.code === code);
+      if (!enrolledCourse) continue;
+      const enrolledSched = parseSchedule(enrolledCourse.schedule);
+
+      // Check if days overlap AND time matches
+      const dayOverlap = targetSched.days.some(d => enrolledSched.days.includes(d));
+      if (dayOverlap && targetSched.time === enrolledSched.time) {
+        return enrolledCourse; // Return conflicting enrolled course object
+      }
+    }
+    return null;
   }
 
   // ================= PERSONA SELECTION CONTROL =================
@@ -307,7 +363,6 @@ document.addEventListener('DOMContentLoaded', () => {
         localStorage.setItem('cc_persona', pKey);
         dropdownMenu.classList.add('hidden');
         
-        // Reload entire dashboard context
         loadState();
         showToast(`Switched view to simulated role: ${personas[pKey].name}`, "success");
       });
@@ -318,40 +373,32 @@ document.addEventListener('DOMContentLoaded', () => {
     const p = personas[pKey];
     if (!p) return;
 
-    // Set header labels
     document.getElementById('header-avatar').textContent = p.avatar;
     document.getElementById('header-persona-name').textContent = p.name;
     document.getElementById('header-persona-role').textContent = p.role;
     
-    // Toggle Student-only Sidebar Navigation Tabs (Avoid empty white views)
     const studentTabs = document.querySelectorAll('.student-only');
     const adminTab = document.getElementById('nav-admin');
 
     if (pKey === 'emily') {
-      // Emily (Student) sees all registration/browse tabs; Admin Metrics is hidden
       studentTabs.forEach(tab => tab.classList.remove('hidden'));
       if (adminTab) adminTab.classList.add('hidden');
       
-      // Toggle Dashboard Sub-Views: Show student dashboard container, hide admin dashboard container
       document.getElementById('student-dashboard-content').classList.remove('hidden');
       document.getElementById('admin-dashboard-fallback').classList.add('hidden');
     } else {
-      // Admin personas (Walker, Chen, IT Directors) ONLY see Dashboard & Admin Metrics
       studentTabs.forEach(tab => tab.classList.add('hidden'));
       if (adminTab) {
         adminTab.classList.remove('hidden');
         adminTab.classList.add('flex');
       }
 
-      // Toggle Dashboard Sub-Views: Hide student dashboard cards, show role-specific dashboard directly
       document.getElementById('student-dashboard-content').classList.add('hidden');
       document.getElementById('admin-dashboard-fallback').classList.remove('hidden');
 
-      // Populate Admin Dashboard contents in BOTH Dashboard and Admin Metrics views
       renderAdminDashboardInContainer('admin-dashboard-fallback', pKey);
     }
 
-    // Populate the main Admin Metrics page view if clicked
     renderAdminDashboardInContainer('admin-view-dispatcher', pKey);
   }
 
@@ -464,31 +511,59 @@ document.addEventListener('DOMContentLoaded', () => {
       `).join('');
     }
 
-    // 3. Enrolled Classes list
+    // 3. Enrolled Classes list (Divided into Enrolled vs Waitlisted)
     const classContainer = document.getElementById('dash-schedule-list');
-    document.getElementById('badge-class-count').textContent = `${state.enrolledClasses.length} Enrolled`;
+    const totalCount = state.enrolledClasses.length + state.waitlistedClasses.length;
+    document.getElementById('badge-class-count').textContent = `${state.enrolledClasses.length} Enrolled, ${state.waitlistedClasses.length} Waitlist`;
 
-    if (state.enrolledClasses.length === 0) {
+    if (totalCount === 0) {
       classContainer.innerHTML = `
         <div class="text-center py-6 text-slate-400 text-xs font-semibold bg-slate-50 rounded-xl border border-slate-200">
           Not enrolled in any classes yet. Click "Class Register" tab to enroll.
         </div>
       `;
     } else {
-      classContainer.innerHTML = state.enrolledClasses.map(code => {
-        const cls = state.classesCatalog.find(c => c.code === code);
-        if (!cls) return '';
-        return `
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex justify-between items-center">
-            <div>
-              <span class="font-bold text-xs bg-navy-900 text-white px-2 py-0.5 rounded mr-2 font-mono">${cls.code}</span>
-              <strong class="text-xs text-slate-800">${cls.title}</strong>
-              <div class="text-[10px] text-slate-400 mt-0.5">${cls.schedule} | Instructor: ${cls.instructor}</div>
+      let html = '';
+
+      // Enrolled Section
+      if (state.enrolledClasses.length > 0) {
+        html += `<div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Enrolled Courses</div>`;
+        html += state.enrolledClasses.map(code => {
+          const cls = state.classesCatalog.find(c => c.code === code);
+          if (!cls) return '';
+          return `
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex justify-between items-center">
+              <div>
+                <span class="font-bold text-xs bg-navy-900 text-white px-2 py-0.5 rounded mr-2 font-mono">${cls.code}</span>
+                <strong class="text-xs text-slate-800">${cls.title}</strong>
+                <div class="text-[10px] text-slate-500 mt-0.5">${cls.schedule} | Instructor: ${cls.instructor} (${cls.credits} Credits)</div>
+              </div>
+              <button class="text-red-500 hover:text-red-700 text-[10px] font-bold" onclick="dropClass('${cls.code}')">Drop</button>
             </div>
-            <button class="text-red-500 hover:text-red-700 text-[10px] font-bold" onclick="dropClass('${cls.code}')">Drop</button>
-          </div>
-        `;
-      }).join('');
+          `;
+        }).join('');
+      }
+
+      // Waitlisted Section
+      if (state.waitlistedClasses.length > 0) {
+        html += `<div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-600 mt-3 mb-1">Waitlisted Courses</div>`;
+        html += state.waitlistedClasses.map(code => {
+          const cls = state.classesCatalog.find(c => c.code === code);
+          if (!cls) return '';
+          return `
+            <div class="bg-amber-50/60 border border-amber-200 rounded-xl p-3 flex justify-between items-center">
+              <div>
+                <span class="font-bold text-xs bg-amber-500 text-white px-2 py-0.5 rounded mr-2 font-mono">${cls.code}</span>
+                <strong class="text-xs text-slate-800">${cls.title}</strong>
+                <div class="text-[10px] text-amber-700 mt-0.5">${cls.schedule} | Pos #1 on Waitlist</div>
+              </div>
+              <button class="text-amber-700 hover:text-amber-900 text-[10px] font-bold" onclick="toggleEnroll('${cls.code}')">Leave Waitlist</button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      classContainer.innerHTML = html;
     }
 
     // 4. Joined Clubs list
@@ -517,7 +592,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }).join('');
     }
 
-    // Render Sidebars & widgets
     renderClassScheduleQuicklist();
   }
 
@@ -536,12 +610,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   window.cancelRSVP = function(id) {
     state.registeredEvents = state.registeredEvents.filter(e => e.id !== id);
-    // Return seat to catalog
     const evt = state.eventsCatalog.find(e => e.id === id);
     if (evt) evt.seatsLeft++;
-    
-    // Decrement registrations WAU metric
-    state.metrics.rsvps--;
     
     saveState();
     renderDashboard();
@@ -576,6 +646,34 @@ document.addEventListener('DOMContentLoaded', () => {
     const container = document.getElementById('classes-catalog-grid');
     if (!container) return;
 
+    // Update Credit Limit Status Banner
+    const totalCredits = getTotalEnrolledCredits();
+    const creditBadge = document.getElementById('credit-limit-badge');
+    const creditBar = document.getElementById('credit-progress-bar');
+    
+    if (creditBadge) {
+      creditBadge.textContent = `${totalCredits} / 18 Credits`;
+      if (totalCredits > 18) {
+        creditBadge.className = "bg-red-600 text-white text-xs font-extrabold px-3 py-1.5 rounded-full font-mono shadow-sm animate-pulse";
+      } else if (totalCredits >= 15) {
+        creditBadge.className = "bg-amber-500 text-white text-xs font-extrabold px-3 py-1.5 rounded-full font-mono shadow-sm";
+      } else {
+        creditBadge.className = "bg-navy-900 text-white text-xs font-extrabold px-3 py-1.5 rounded-full font-mono shadow-sm";
+      }
+    }
+
+    if (creditBar) {
+      const pct = Math.min((totalCredits / 18) * 100, 100);
+      creditBar.style.width = `${pct}%`;
+      if (totalCredits > 18) {
+        creditBar.className = "bg-red-600 h-full rounded-full transition-all duration-300";
+      } else if (totalCredits >= 15) {
+        creditBar.className = "bg-amber-500 h-full rounded-full transition-all duration-300";
+      } else {
+        creditBar.className = "bg-navy-900 h-full rounded-full transition-all duration-300";
+      }
+    }
+
     const filtered = state.classesCatalog.filter(c => {
       const matchSearch = c.code.toLowerCase().includes(searchVal) || 
                           c.title.toLowerCase().includes(searchVal) ||
@@ -595,20 +693,41 @@ document.addEventListener('DOMContentLoaded', () => {
 
     container.innerHTML = filtered.map(cls => {
       const isEnrolled = state.enrolledClasses.includes(cls.code);
-      const btnText = isEnrolled ? "✓ Enrolled" : "Register Class";
-      const btnClass = isEnrolled 
-        ? "bg-slate-200 hover:bg-slate-300 text-slate-700" 
-        : "bg-navy-900 hover:bg-navy-800 text-white";
+      const isWaitlisted = state.waitlistedClasses.includes(cls.code);
+      const conflictingCourse = checkScheduleConflict(cls.code);
+      const isFull = cls.seatsLeft === 0;
+
+      let btnText = "Register Class";
+      let btnClass = "bg-navy-900 hover:bg-navy-800 text-white";
+      let statusBadge = `<span class="bg-blue-50 text-navy-900 text-[10px] font-bold px-2 py-0.5 rounded">Open Seat</span>`;
+
+      if (isEnrolled) {
+        btnText = "✓ Enrolled (Click to Drop)";
+        btnClass = "bg-emerald-600 hover:bg-emerald-700 text-white font-bold";
+        statusBadge = `<span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded">Enrolled</span>`;
+      } else if (isWaitlisted) {
+        btnText = "Waitlisted (Pos #1) - Leave";
+        btnClass = "bg-amber-500 hover:bg-amber-600 text-white font-bold";
+        statusBadge = `<span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded">Waitlisted</span>`;
+      } else if (conflictingCourse) {
+        btnText = `⚠️ Conflict with ${conflictingCourse.code}`;
+        btnClass = "bg-red-50 hover:bg-red-100 text-red-700 border border-red-300 font-bold";
+        statusBadge = `<span class="bg-red-100 text-red-800 text-[10px] font-bold px-2 py-0.5 rounded">Schedule Conflict</span>`;
+      } else if (isFull) {
+        btnText = "Join Waitlist";
+        btnClass = "bg-blue-600 hover:bg-blue-700 text-white font-bold";
+        statusBadge = `<span class="bg-slate-200 text-slate-700 text-[10px] font-bold px-2 py-0.5 rounded">Class Full</span>`;
+      }
 
       return `
         <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col justify-between hover:shadow-md transition">
           <div>
             <div class="flex justify-between items-start mb-3">
               <span class="bg-blue-50 text-navy-900 text-xs font-bold font-mono px-2 py-0.5 rounded">${cls.code}</span>
-              <span class="text-slate-400 text-xs font-semibold">${cls.credits} Credits</span>
+              ${statusBadge}
             </div>
             <h3 class="font-extrabold text-slate-800 text-sm mb-1">${cls.title}</h3>
-            <p class="text-xs text-slate-400 mb-4">Instructor: ${cls.instructor}</p>
+            <p class="text-xs text-slate-400 mb-4">Instructor: ${cls.instructor} | ${cls.credits} Credits</p>
             <div class="border-t border-slate-100 pt-3 space-y-1.5 text-xs text-slate-500 mb-4">
               <div class="flex items-center gap-1.5">📅 ${cls.schedule}</div>
               <div class="flex items-center gap-1.5">🪑 ${cls.seatsLeft} / ${cls.maxSeats} Seats remaining</div>
@@ -632,44 +751,98 @@ document.addEventListener('DOMContentLoaded', () => {
 
     indicator.textContent = `${state.enrolledClasses.length} Enrolled`;
 
-    if (state.enrolledClasses.length === 0) {
+    const totalItems = state.enrolledClasses.length + state.waitlistedClasses.length;
+
+    if (totalItems === 0) {
       list.innerHTML = `<p class="text-blue-200/70 text-center py-4">No enrolled courses.</p>`;
       return;
     }
 
-    list.innerHTML = state.enrolledClasses.map(code => {
+    let html = '';
+
+    // Enrolled Items
+    state.enrolledClasses.forEach(code => {
       const cls = state.classesCatalog.find(c => c.code === code);
-      if (!cls) return '';
-      return `
-        <div class="bg-navy-800 border border-navy-700/50 rounded-lg p-2.5">
-          <div class="font-bold font-mono text-[10px] text-yellow-300">${cls.code}</div>
-          <div class="font-semibold text-white truncate text-[11px] mt-0.5">${cls.title}</div>
-          <div class="text-[10px] text-blue-200/70 mt-1">📅 ${cls.schedule}</div>
-        </div>
-      `;
-    }).join('');
+      if (cls) {
+        html += `
+          <div class="bg-navy-800 border border-navy-700/50 rounded-lg p-2.5">
+            <div class="font-bold font-mono text-[10px] text-yellow-300">${cls.code} (Enrolled)</div>
+            <div class="font-semibold text-white truncate text-[11px] mt-0.5">${cls.title}</div>
+            <div class="text-[10px] text-blue-200/70 mt-1">📅 ${cls.schedule} | ${cls.credits} Cr</div>
+          </div>
+        `;
+      }
+    });
+
+    // Waitlisted Items
+    state.waitlistedClasses.forEach(code => {
+      const cls = state.classesCatalog.find(c => c.code === code);
+      if (cls) {
+        html += `
+          <div class="bg-amber-900/40 border border-amber-600/50 rounded-lg p-2.5">
+            <div class="font-bold font-mono text-[10px] text-amber-400">${cls.code} (Waitlist #1)</div>
+            <div class="font-semibold text-amber-100 truncate text-[11px] mt-0.5">${cls.title}</div>
+            <div class="text-[10px] text-amber-200/70 mt-1">📅 ${cls.schedule}</div>
+          </div>
+        `;
+      }
+    });
+
+    list.innerHTML = html;
   }
 
+  // ================= REFACTORED COURSE SELECTION ENGINE =================
   window.toggleEnroll = function(code) {
     const cls = state.classesCatalog.find(c => c.code === code);
     if (!cls) return;
 
+    // 1. Check if already enrolled -> Drop course if clicked
     if (state.enrolledClasses.includes(code)) {
-      // Drop Class
       dropClass(code);
-    } else {
-      // Enroll
-      if (cls.seatsLeft === 0) {
-        showToast("Cannot enroll. This course is fully booked.", "warning");
-        return;
-      }
-      state.enrolledClasses.push(code);
-      cls.seatsLeft--;
+      return;
+    }
+
+    // 2. Check if already waitlisted -> Remove from waitlist if clicked
+    if (state.waitlistedClasses.includes(code)) {
+      state.waitlistedClasses = state.waitlistedClasses.filter(c => c !== code);
       saveState();
       renderClasses();
       renderDashboard();
-      showToast(`Enrolled in ${cls.code} successfully!`, "success");
+      showToast(`Removed ${code} from waitlist.`, "warning");
+      return;
     }
+
+    // 3. Run checkScheduleConflict(code) -> If true, trigger Toast warning and return
+    const conflictingCourse = checkScheduleConflict(code);
+    if (conflictingCourse) {
+      showToast(`⚠️ Schedule Conflict: Conflicts with your enrolled class ${conflictingCourse.code} (${conflictingCourse.schedule}).`, "warning");
+      return;
+    }
+
+    // 4. Check if seatsLeft === 0 -> Add to waitlistedClasses, trigger Toast, save state, and return
+    if (cls.seatsLeft === 0) {
+      state.waitlistedClasses.push(code);
+      saveState();
+      renderClasses();
+      renderDashboard();
+      showToast("Added to Waitlist (Position #1)", "info");
+      return;
+    }
+
+    // 5. Check credit limit (getTotalEnrolledCredits() + course.credits) > 18 -> If true, trigger Toast warning and return
+    const currentCredits = getTotalEnrolledCredits();
+    if ((currentCredits + cls.credits) > 18) {
+      showToast("⚠️ Credit Limit Exceeded: Maximum 18 credits allowed per semester (Advisor approval required).", "warning");
+      return;
+    }
+
+    // 6. Process valid enrollment -> Add to enrolledClasses, decrement seatsLeft, save state, and refresh UI
+    state.enrolledClasses.push(code);
+    cls.seatsLeft--;
+    saveState();
+    renderClasses();
+    renderDashboard();
+    showToast(`Enrolled in ${cls.code} (${cls.credits} credits) successfully!`, "success");
   };
 
   window.dropClass = function(code) {
@@ -717,7 +890,6 @@ document.addEventListener('DOMContentLoaded', () => {
       leaveClub(name);
     } else {
       state.joinedClubs.push(name);
-      // Increment members
       const club = state.clubsCatalog.find(c => c.name === name);
       if (club) club.members++;
       saveState();
@@ -834,10 +1006,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     evt.seatsLeft--;
-    
-    // Increment admin RSVP registrations WAU
-    state.metrics.rsvps++;
-    
     saveState();
     renderDashboard();
     renderEventsCatalog();
@@ -1025,8 +1193,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const container = document.getElementById(containerId);
     if (!container) return;
 
+    // Formatting fallback values to prevent undefined% bug
+    const roiVal = (state.metrics.projectRoi !== undefined && state.metrics.projectRoi !== null) ? state.metrics.projectRoi : 142.5;
+    const satVal = (state.metrics.studentSat !== undefined && state.metrics.studentSat !== null) ? state.metrics.studentSat : 94.8;
+
     if (pKey === 'susan' || pKey === 'david') {
-      // CFO / VP Sponsor Executive Dashboard (Upgraded with Business Management & Milestones Widgets)
+      // CFO / VP Sponsor Executive Dashboard
       container.innerHTML = `
         <div class="space-y-6">
           <div>
@@ -1034,43 +1206,43 @@ document.addEventListener('DOMContentLoaded', () => {
             <p class="text-sm text-slate-500 mt-1">Real-time business status updates for BlueSky Trustees. Manage project deliverables and expenditures.</p>
           </div>
 
-          <!-- KPI STAT CARDS (Enriched with Project ROI & Student Satisfaction) -->
+          <!-- KPI STAT CARDS (Guaranteed Valid Metrics Formatting) -->
           <div class="grid grid-cols-2 lg:grid-cols-6 gap-4">
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
               <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Active Students</span>
-              <strong class="text-2xl font-extrabold text-slate-900 block mt-1">${state.metrics.activeStudents.toLocaleString()}</strong>
+              <strong class="text-2xl font-extrabold text-slate-900 block mt-1">${(state.metrics.activeStudents || 1420).toLocaleString()}</strong>
               <span class="text-[9px] text-emerald-500 block mt-1">🟢 Peak Activity</span>
             </div>
             
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
               <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Attendance Rate</span>
-              <strong class="text-2xl font-extrabold text-slate-900 block mt-1">${state.metrics.attendanceRate}%</strong>
+              <strong class="text-2xl font-extrabold text-slate-900 block mt-1">${state.metrics.attendanceRate || 94.2}%</strong>
               <span class="text-[9px] text-blue-500 block mt-1">📊 Class Registers</span>
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
               <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Advisor Util.</span>
-              <strong class="text-2xl font-extrabold text-slate-900 block mt-1">${state.metrics.utilizationRate}%</strong>
+              <strong class="text-2xl font-extrabold text-slate-900 block mt-1">${state.metrics.utilizationRate || 88.5}%</strong>
               <span class="text-[9px] text-indigo-500 block mt-1">🎓 Advisor Booking</span>
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
               <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Project SLA</span>
-              <strong class="text-2xl font-extrabold text-emerald-600 block mt-1">${state.metrics.slaUptime}%</strong>
+              <strong class="text-2xl font-extrabold text-emerald-600 block mt-1">${state.metrics.slaUptime || 99.9}%</strong>
               <span class="text-[9px] text-emerald-500 block mt-1">🛡️ System Uptime</span>
             </div>
 
-            <!-- New core KPI: Project ROI -->
+            <!-- Core KPI: Project ROI (Fixed undefined% bug with fallback binding) -->
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
               <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Project ROI</span>
-              <strong class="text-2xl font-extrabold text-purple-600 block mt-1">${state.metrics.projectRoi}%</strong>
+              <strong class="text-2xl font-extrabold text-purple-600 block mt-1">${roiVal}%</strong>
               <span class="text-[9px] text-purple-500 block mt-1">📈 Efficiency Yield</span>
             </div>
 
-            <!-- New core KPI: Student Satisfaction -->
+            <!-- Core KPI: Student Satisfaction (Fixed undefined% bug with fallback binding) -->
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
               <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Student Sat.</span>
-              <strong class="text-2xl font-extrabold text-blue-700 block mt-1">${state.metrics.studentSat}%</strong>
+              <strong class="text-2xl font-extrabold text-blue-700 block mt-1">${satVal}%</strong>
               <span class="text-[9px] text-blue-500 block mt-1">😊 Survey Index</span>
             </div>
           </div>
@@ -1091,7 +1263,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div>
                   <span class="text-[10px] text-slate-400 block">Burn Rate (Spent)</span>
-                  <strong class="text-base font-extrabold text-red-650 block mt-0.5 text-red-600">$3,500</strong>
+                  <strong class="text-base font-extrabold text-red-600 block mt-0.5">$3,500</strong>
                 </div>
                 <div>
                   <span class="text-[10px] text-slate-400 block">Remaining Balance</span>
@@ -1159,15 +1331,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
           <!-- Timeline & Burndown Charts Grid -->
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <!-- Sprint burndown visualizer -->
             <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
               <div class="flex justify-between items-center pb-3 border-b border-slate-100 mb-4">
                 <h3 class="font-extrabold text-slate-800">Sprint Progress Burndown Chart</h3>
                 <span class="text-xs font-semibold text-slate-450">Tasks Remaining vs Sprints</span>
               </div>
-              <!-- Burndown Chart Render -->
               <div class="flex justify-between items-end h-48 border-b border-l border-slate-200/80 px-4 pb-1 pt-4 gap-6 burndown-chart-target">
-                <!-- Dynamically generated bars inside JavaScript -->
               </div>
               <div class="flex justify-between px-4 mt-2 text-[10px] font-bold text-slate-400">
                 <span>Sprint 1</span>
@@ -1177,7 +1346,6 @@ document.addEventListener('DOMContentLoaded', () => {
               </div>
             </div>
 
-            <!-- Release Timeline list -->
             <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
               <div class="pb-3 border-b border-slate-100 mb-4">
                 <h3 class="font-extrabold text-slate-855 text-sm">Board Release Timeline</h3>
@@ -1228,7 +1396,6 @@ document.addEventListener('DOMContentLoaded', () => {
               <input type="file" class="csv-upload-input absolute inset-0 opacity-0 cursor-pointer w-full h-full">
             </div>
             
-            <!-- Quick Link to demo mock templates -->
             <div class="flex gap-2 mt-4 text-[10px]">
               <span class="text-slate-400 font-bold">Inject Mock CSVs:</span>
               <button class="text-navy-900 hover:underline font-semibold" onclick="injectMockCSV('students', '${containerId}')">Load Student Activity CSV</button>
@@ -1239,17 +1406,15 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
       `;
 
-      // Render chart
       renderBurndownChartInContainer(container);
 
-      // Hook up CSV parser listener
       const csvInput = container.querySelector('.csv-upload-input');
       if (csvInput) {
         csvInput.addEventListener('change', (e) => handleCSVUploadInContainer(e, containerId));
       }
 
     } else if (pKey === 'itsec') {
-      // IT Director / Cybersecurity Observability Dashboard (Upgraded with AI Data Privacy Monitor)
+      // IT Director / Cybersecurity Observability Dashboard
       container.innerHTML = `
         <div class="space-y-6">
           <div>
@@ -1290,14 +1455,13 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
           </div>
 
-          <!-- AI DATA PRIVACY & PII SECURITY MONITOR (New requirement from Playbook) -->
+          <!-- AI DATA PRIVACY & PII SECURITY MONITOR -->
           <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
             <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 pb-3 border-b border-slate-150">
               <div>
                 <h3 class="font-extrabold text-slate-850 text-sm">AI Data Privacy & PII Security Monitor</h3>
                 <p class="text-[10px] text-slate-400 mt-0.5">Scans queries sent to chatbot system for student Personally Identifiable Information (PII) leak attempts.</p>
               </div>
-              <!-- Big compliance badge -->
               <span class="bg-emerald-50 text-emerald-600 border border-emerald-200 rounded-full px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider block">
                 FERPA & AI Compliance Status: 100% Secured
               </span>
@@ -1314,7 +1478,6 @@ document.addEventListener('DOMContentLoaded', () => {
               </div>
             </div>
 
-            <!-- PII Audit log list table -->
             <div class="overflow-x-auto mt-2">
               <table class="w-full text-left border-collapse text-xs">
                 <thead>
@@ -1346,7 +1509,6 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 pb-3 border-b border-slate-150">
               <h3 class="font-extrabold text-slate-850 text-sm">Real-time Log Stream</h3>
               
-              <!-- Filter Pills -->
               <div class="flex items-center gap-1.5 log-filters-wrap">
                 <button class="log-filter-btn px-2.5 py-1 bg-navy-900 text-white rounded-lg text-[10px] font-bold active" data-level="all">All Logs</button>
                 <button class="log-filter-btn px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-[10px] font-bold" data-level="INFO">INFO</button>
@@ -1355,7 +1517,6 @@ document.addEventListener('DOMContentLoaded', () => {
               </div>
             </div>
 
-            <!-- Logs List -->
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-[11px]">
                 <thead>
@@ -1366,7 +1527,6 @@ document.addEventListener('DOMContentLoaded', () => {
                   </tr>
                 </thead>
                 <tbody class="system-logs-body-target font-mono">
-                  <!-- Dynamically populated in app.js -->
                 </tbody>
               </table>
             </div>
@@ -1379,7 +1539,6 @@ document.addEventListener('DOMContentLoaded', () => {
               <p class="text-[10px] text-slate-400 mt-0.5">Logging data access, changes, and compliance statuses of sandbox mock registries.</p>
             </div>
 
-            <!-- Audit logs table -->
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-xs">
                 <thead>
@@ -1408,7 +1567,6 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
       `;
 
-      // Set logs filters & render logs in this specific container
       initLogsFiltersInContainer(container);
       renderLogsInContainer(container);
     }
@@ -1425,11 +1583,9 @@ document.addEventListener('DOMContentLoaded', () => {
       return `
         <div class="flex flex-col items-center h-full justify-end flex-1 max-w-[80px] gap-2">
           <div class="w-full flex items-end justify-center gap-1.5 h-full relative">
-            <!-- Budget Bar (Light Slate-Gray) -->
             <div class="bg-slate-200 w-4 rounded-t-sm burndown-bar relative group" style="height: ${budgetPct}%" title="Spent: $${b.budget}">
               <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1.5 bg-slate-900 text-white text-[9px] px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 pointer-events-none transition font-mono z-10">$${b.budget}</div>
             </div>
-            <!-- Tasks Remaining Bar (Navy Blue) -->
             <div class="bg-navy-900 w-4 rounded-t-sm burndown-bar relative group" style="height: ${heightPct}%" title="Tasks Left: ${b.remaining}">
               <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1.5 bg-navy-900 text-white text-[9px] px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 pointer-events-none transition font-mono z-10">${b.remaining}</div>
             </div>
@@ -1505,7 +1661,6 @@ document.addEventListener('DOMContentLoaded', () => {
       let parsedSuccessfully = false;
 
       if (headers.includes('metric') && headers.includes('value')) {
-        // Metric - Value CSV
         lines.slice(1).forEach(line => {
           const parts = line.split(',');
           if (parts.length >= 2) {
@@ -1516,12 +1671,13 @@ document.addEventListener('DOMContentLoaded', () => {
             if (key.toLowerCase().includes('attendance')) state.metrics.attendanceRate = val;
             if (key.toLowerCase().includes('utilization')) state.metrics.utilizationRate = val;
             if (key.toLowerCase().includes('uptime')) state.metrics.slaUptime = val;
+            if (key.toLowerCase().includes('roi')) state.metrics.projectRoi = val;
+            if (key.toLowerCase().includes('satisfaction') || key.toLowerCase().includes('sat')) state.metrics.studentSat = val;
           }
         });
         parsedSuccessfully = true;
 
       } else if (headers.includes('sprint') && headers.includes('tasksremaining')) {
-        // Sprint - Tasks remaining CSV (Burndown chart template)
         const newBurndown = [];
         lines.slice(1).forEach(line => {
           const parts = line.split(',');
@@ -1547,14 +1703,12 @@ document.addEventListener('DOMContentLoaded', () => {
       if (parsedSuccessfully) {
         saveState();
         
-        // Re-render both dashboard fallback and metrics dispatcher (prevent blank tabs)
         const activePersonaKey = localStorage.getItem('cc_persona') || 'emily';
         renderAdminDashboardInContainer('admin-dashboard-fallback', activePersonaKey);
         renderAdminDashboardInContainer('admin-view-dispatcher', activePersonaKey);
 
         showToast("CSV Metrics uploaded & charts updated successfully!", "success");
         
-        // Add to audit stream logs
         state.auditLogs.unshift({
           timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
           user: personas[activePersonaKey].name + " (Executive)",
@@ -1570,11 +1724,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Inject Mock CSVs helper
   window.injectMockCSV = function(type, containerId) {
     let mockContent = "";
     if (type === 'students') {
-      mockContent = "Metric,Value\nActive Students,1540\nAttendance Rate,96.8\nAppointment Utilization,90.2\nSystem SLA Uptime,99.99";
+      mockContent = "Metric,Value\nActive Students,1540\nAttendance Rate,96.8\nAppointment Utilization,90.2\nSystem SLA Uptime,99.99\nProject ROI,155.0\nStudent Satisfaction,96.5";
     } else if (type === 'burndown') {
       mockContent = "Sprint,TasksRemaining,SprintBudget\nSprint 1,75,1000\nSprint 2,40,2100\nSprint 3,22,3100\nSprint 4,2,4050";
     }
@@ -1589,7 +1742,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const aiInput = document.getElementById('ai-message-input');
   const aiHistory = document.getElementById('ai-chat-history');
   
-  // Dashboard Ask AI Trigger link
   const dashTrigger = document.getElementById('dashboard-chat-trigger');
 
   if (aiTrigger && aiPanel) {
@@ -1612,7 +1764,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Pill question listeners
   document.querySelectorAll('.chat-pill').forEach(pill => {
     pill.addEventListener('click', () => {
       const question = pill.getAttribute('data-question');
@@ -1632,14 +1783,11 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function triggerBotQuestion(userQuery) {
-    // Append user bubble
     appendChatBubble(userQuery, 'user');
     
-    // Increment admin query KPI
     state.metrics.aiQueries++;
     saveState();
     
-    // Add bot typing indicator
     const typing = showTypingIndicator();
 
     setTimeout(() => {
@@ -1647,12 +1795,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const queryNormalized = userQuery.toLowerCase().trim();
       
-      // Intent Classification: Check if query is related to university, courses, or campus life
       const allowedKeywords = [
         "class", "course", "register", "advising", "schedule", "event", "club", "tuition", "library", "shuttle", 
         "ferpa", "budget", "walker", "susan", "turing", "hopper", "davis", "jenkins", "wong", "patel", "refund", 
         "withdraw", "prerequisite", "credit", "calendar", "help", "hello", "hi", "how to", "who is", "when does", 
-        "what is", "where is", "add drop", "deadline", "procedure", "enroll"
+        "what is", "where is", "add drop", "deadline", "procedure", "enroll", "waitlist"
       ];
       
       let isOutOfScope = true;
@@ -1666,16 +1813,13 @@ document.addEventListener('DOMContentLoaded', () => {
       let replyText = "";
       
       if (isOutOfScope) {
-        // Exact standardized out-of-scope response required by Playbook
         replyText = "This assistant only supports campus-related questions. Please ask about classes, enrollment, campus events, or university policies.😊";
       } else {
         replyText = "I'm sorry, I couldn't find a direct match for that request. Try asking about class registration, library hours, or tuition deadlines!";
         
-        // Match exact policy questions
         if (chatbotBrain[queryNormalized]) {
           replyText = chatbotBrain[queryNormalized];
         } else {
-          // Search keywords
           for (let keyword in chatbotBrain) {
             if (queryNormalized.includes(keyword)) {
               replyText = chatbotBrain[keyword];
@@ -1718,7 +1862,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const logoutBtn = document.getElementById('logout-btn');
   if (logoutBtn) {
     logoutBtn.addEventListener('click', () => {
-      // Clear SSO status
       localStorage.setItem('cc_logged_in', 'false');
       window.location.href = 'login.html';
     });
